@@ -5,16 +5,30 @@
 // weak spots") build on these.
 //
 // The bank is a plain object so it can be saved as JSON (src/storage.js):
-//   { version: 2, topics: { [topicKey]: { course, topic, label, subject, categories: { [idea]: category }, questions: [
+//   { version: 2, topics: { [topicKey]: { course, topic, aliases, label, broad, subject, categories: { [idea]: category }, questions: [
 //       { key, question, addedAt, results: [{ outcome, at, attempt, level }] } ] } } }
 // `attempt` names one answer slot in one set, so changing a mark replaces that result instead of adding another.
 // `level` is the level the set was asked at (a PRACTICE_DIFFICULTIES id), missing for answers from before it was kept.
 // An idea's broader category comes from `categories` (set when older ideas are grouped; keyed by the idea's name in
 // lower case) or else from its questions' own `category`, written by the AI with them; "" means not grouped yet.
-// `label` is a short name for the topic written by the AI with the first set that had one ("Federal Indian policy"),
-// shown as the topic's header instead of the wording typed in the form; "" until then.
+// `label` is the topic's short name: written by the AI with the first set that had one ("Federal Indian policy"), or
+// given by the student with Rename topic, and shown as the topic's header instead of the wording typed in the form.
+// Until there is one, the header is a short name made in plain code from the typed wording (topic-name.js).
+// The same topic typed two ways becomes one topic (step 3, 2026-11-20; the student chose to join them "Everywhere", for
+// good), but only when the meaning is the same: "If it is generally the same then 1 topic, otherwise if there is a
+// distinction they should stay separate with names that make the difference clear." Each question request lists the
+// class's other topic names (otherTopicNames) and the AI copies one only for the same meaning, else names the
+// difference; the student can also rename a topic to another's name. When either gives a topic another's name, the
+// later one's questions, answers and categories move into the earlier one, and its typed wording joins `aliases`, so
+// typing either wording later finds the same topic. Plain code cannot judge meaning, so its names never join topics,
+// and nor do names saved before step 3, which were given without comparing. No AI request is spent on joining.
+// Subtopics (2026-11-20): `broad` is the broad topic a topic belongs to ("Great Depression" for "Great Depression on
+// farms"), written by the AI with the first set that had one, or by the student renaming the broad topic. Topics in a
+// class with the same broad name are subtopics of one broad topic: grouped in Your stats, never joined, each keeping
+// its own name, questions and categories. A topic with no broad name is its own broad topic, under its own name.
 // Every function that changes a bank changes it in place and returns it.
 import { SUBJECT_QUESTION } from "./questions.js";
+import { shortTopicName } from "./topic-name.js";
 
 // How much each outcome is worth when working out a strength.
 const SCORE = { right: 1, close: 0.5, missed: 0 };
@@ -46,13 +60,78 @@ export const topicKey = ({ course, topic }) => `${squash(course)}|${squash(topic
 const BANK_VERSION = 2;
 export const emptyBank = () => ({ version: BANK_VERSION, topics: {} });
 
+/** The key of the topic `about` describes: its own key, or the key of the topic its wording was joined into. */
+function keyOf(bank, about) {
+  const key = topicKey(about);
+  if (bank.topics[key]) return key;
+  const [course, typed] = [squash(about.course), squash(about.topic)];
+  return Object.keys(bank.topics).find((other) => squash(bank.topics[other].course) === course
+    && (bank.topics[other].aliases ?? []).some((alias) => squash(alias) === typed)) ?? key;
+}
+
+/** The bank's entry for the topic `about` describes ({ course, topic }), whichever of its wordings was typed; null if none. */
+export const topicEntryOf = (bank, about) => bank.topics[keyOf(bank, about)] ?? null;
+
 /** The bank's entry for what `about` describes ({ course, topic, subject }), made if `create` and missing. */
 function topicEntry(bank, about, create) {
-  const key = topicKey(about);
-  if (!bank.topics[key] && create) bank.topics[key] = { course: tidy(about.course), topic: tidy(about.topic), subject: about.subject ?? "", questions: [] };
+  const key = keyOf(bank, about);
+  if (!bank.topics[key] && create) bank.topics[key] = { course: tidy(about.course), topic: tidy(about.topic), aliases: [], subject: about.subject ?? "", questions: [] };
   const entry = bank.topics[key] ?? null;
   if (entry && about.subject && !entry.subject) entry.subject = about.subject;
   return entry;
+}
+
+/** Every wording the student typed for a topic, the first one first. */
+export const topicWordings = (entry) => [entry.topic, ...(entry.aliases ?? [])];
+
+/** Moves everything on the topic `fromKey` into `intoKey`: its wordings, questions, answers and categories. */
+function mergeTopics(bank, intoKey, fromKey) {
+  const [into, from] = [bank.topics[intoKey], bank.topics[fromKey]];
+  const wordings = new Map([...topicWordings(into), ...topicWordings(from)].map((wording) => [squash(wording), wording]));
+  wordings.delete(squash(into.topic));
+  into.aliases = [...wordings.values()];
+  if (!into.subject) into.subject = from.subject;
+  if (!tidy(into.label) && tidy(from.label)) into.label = from.label;
+  if (!tidy(into.broad) && tidy(from.broad)) into.broad = from.broad;
+  into.categories = { ...from.categories, ...into.categories }; // a category the earlier topic already gave an idea wins
+  for (const kept of from.questions) {
+    const target = keep(into, kept.question, kept.addedAt);
+    const fresh = kept.results.filter((result) => result.attempt === null || !target.results.some((earlier) => earlier.attempt === result.attempt));
+    target.results.push(...fresh);
+    target.results.sort((a, b) => a.at - b.at);
+    target.results.splice(0, Math.max(0, target.results.length - KEEP_RESULTS));
+  }
+  delete bank.topics[fromKey];
+}
+
+/**
+ * Joins the topic `key`, just given a name by the AI or the student, with the other topic in its class headed by that
+ * name, if there is one (its header may be a code name: the AI saw it listed, and the student sees it): the one made
+ * first keeps its key and wording. Returns { key } of the topic now holding it, with `joined` (the other topic's
+ * header) when two were joined.
+ */
+function joinSameName(bank, key) {
+  const entry = bank.topics[key];
+  if (!entry) return { key };
+  const [course, name] = [squash(entry.course), squash(topicLabelOf(entry))];
+  const keys = Object.keys(bank.topics);
+  const other = keys.find((candidate) => candidate !== key && squash(bank.topics[candidate].course) === course && squash(topicLabelOf(bank.topics[candidate])) === name);
+  if (!other) return { key };
+  const joined = topicLabelOf(bank.topics[other]);
+  const [into, from] = keys.indexOf(other) < keys.indexOf(key) ? [other, key] : [key, other];
+  mergeTopics(bank, into, from);
+  return { key: into, joined };
+}
+
+/**
+ * The headers of the student's other topics in the class `about` names, so a question request can list them and the
+ * AI can copy the matching one as its topic name (which then joins the two topics). The topic itself is left out.
+ */
+export function otherTopicNames(bank, about) {
+  const own = topicEntryOf(bank, about);
+  return Object.values(bank.topics)
+    .filter((entry) => entry !== own && squash(entry.course) === squash(about.course) && (tidy(entry.label) || tidy(entry.topic)))
+    .map(topicLabelOf);
 }
 
 /** The kept copy of `question` in `entry`, added if it is new. Past the limit, the oldest unanswered question goes first. */
@@ -111,7 +190,7 @@ export const levelOf = (strength) => LEVELS.find((level) => strength < level.bel
  * review (the last answer was missed or close), ideas shown but never answered, and when it was last answered.
  */
 export function topicStanding(bank, about) {
-  const entry = bank.topics[topicKey(about)];
+  const entry = topicEntryOf(bank, about);
   return entry ? standingOf(entry) : null;
 }
 
@@ -183,7 +262,7 @@ function categoryNames(entry, known = ideaCategories(entry)) {
 
 /** Every category used on the topic `about` describes, in the wording first seen, oldest first. */
 export function topicCategories(bank, about) {
-  const entry = bank.topics[topicKey(about)];
+  const entry = topicEntryOf(bank, about);
   return entry ? [...categoryNames(entry).values()] : [];
 }
 
@@ -208,7 +287,7 @@ export function cleanCategoryName(name) {
  */
 export function renameCategory(bank, about, from, to) {
   const cleaned = cleanCategoryName(to);
-  const entry = bank.topics[topicKey(about)];
+  const entry = topicEntryOf(bank, about);
   if (cleaned.error || !entry) return { error: cleaned.error ?? "That topic is not in your question bank." };
   const known = ideaCategories(entry);
   const names = categoryNames(entry, known);
@@ -228,7 +307,7 @@ export function renameCategory(bank, about, from, to) {
  */
 export function moveIdea(bank, about, idea, to) {
   const cleaned = cleanCategoryName(to);
-  const entry = bank.topics[topicKey(about)];
+  const entry = topicEntryOf(bank, about);
   if (cleaned.error || !entry) return { error: cleaned.error ?? "That topic is not in your question bank." };
   const existing = categoryNames(entry).get(squash(cleaned.name));
   setIdeaCategories(bank, about, [{ idea, category: existing ?? cleaned.name }]);
@@ -237,7 +316,7 @@ export function moveIdea(bank, about, idea, to) {
 
 /** The ideas on the topic `about` describes that have no category yet, in the order first seen. */
 export function ungroupedIdeas(bank, about) {
-  const entry = bank.topics[topicKey(about)];
+  const entry = topicEntryOf(bank, about);
   if (!entry) return [];
   const found = new Map();
   const known = ideaCategories(entry);
@@ -259,12 +338,84 @@ export function setIdeaCategories(bank, about, groups) {
 /** Gives the topic `about` describes its short label, unless it already has one, so its header stays the same. */
 export function setTopicLabel(bank, about, label) {
   const entry = topicEntry(bank, about, true);
-  if (!entry.label && tidy(label)) entry.label = tidy(label);
+  if (!entry.label && tidy(label)) {
+    entry.label = tidy(label);
+    joinSameName(bank, keyOf(bank, about)); // the AI copied a listed topic's name, so the meaning is the same: one topic
+  }
   return bank;
 }
 
-/** A topic's header: its short label, else the wording typed in the form, else "No topic given". */
-export const topicLabelOf = (entry) => tidy(entry.label) || entry.topic || "No topic given";
+/** A topic's header: its short label, else a short name made in code from the wording typed, else "No topic given". */
+export const topicLabelOf = (entry) => tidy(entry.label) || shortTopicName(entry.topic) || "No topic given";
+
+/** The broad topic a topic belongs to: its broad name, else its own header. */
+export const broadNameOf = (entry) => tidy(entry.broad) || topicLabelOf(entry);
+
+/** Which broad topic a topic belongs to, as a key: its class and broad name, without caring about capitals. */
+export const broadKeyOf = (entry) => `group:${squash(entry.course)}|${squash(broadNameOf(entry))}`;
+
+/** Gives the topic `about` describes its broad topic's name, unless it already has one, so its grouping stays put. */
+export function setBroadTopic(bank, about, name) {
+  const entry = topicEntry(bank, about, true);
+  if (!tidy(entry.broad) && tidy(name)) entry.broad = tidy(name);
+  return bank;
+}
+
+/**
+ * The broad topic names in the class `about` names, from its other topics, so a question request can list them and
+ * the AI can put a related topic under the matching one. A broad topic made only of this topic is left out.
+ */
+export function broadTopicNames(bank, about) {
+  const own = topicEntryOf(bank, about);
+  const names = new Map(Object.values(bank.topics)
+    .filter((entry) => entry !== own && squash(entry.course) === squash(about.course) && (tidy(entry.label) || tidy(entry.topic)))
+    .map((entry) => [squash(broadNameOf(entry)), broadNameOf(entry)]));
+  return [...names.values()];
+}
+
+/** A topic or broad topic name the student typed, tidied, as { name }, or { error } saying what to change. */
+function cleanTopicName(to) {
+  const name = tidy(to);
+  if (!name) return { error: "Give the topic a name." };
+  if (name.length > CATEGORY_NAME_LIMIT) return { error: `Keep the name to ${CATEGORY_NAME_LIMIT} characters or fewer.` };
+  return { name };
+}
+
+/**
+ * Gives the broad topic `key` (a broadKeyOf key) the name `to`, chosen by the student, for every subtopic in it. If
+ * another broad topic in the class already has that name, their subtopics are all under it now (grouped, not joined).
+ * Returns { from, name, key } (key: the broad topic's new key), with `joined` (the other one's name) when two came
+ * together, or { error } with nothing changed. No AI request.
+ */
+export function renameBroadTopic(bank, key, to) {
+  const subtopics = Object.values(bank.topics).filter((entry) => broadKeyOf(entry) === key);
+  if (subtopics.length === 0) return { error: "That topic is not in your question bank." };
+  const cleaned = cleanTopicName(to);
+  if (cleaned.error) return cleaned;
+  const from = broadNameOf(subtopics[0]);
+  const newKey = `group:${squash(subtopics[0].course)}|${squash(cleaned.name)}`;
+  const other = newKey === key ? null : Object.values(bank.topics).find((entry) => broadKeyOf(entry) === newKey);
+  subtopics.forEach((entry) => { entry.broad = cleaned.name; });
+  return { from, name: cleaned.name, key: newKey, ...(other ? { joined: broadNameOf(other) } : {}) };
+}
+
+/**
+ * Gives the topic `about` describes the name `to`, chosen by the student; a later AI name never replaces it, since a
+ * topic keeps the label it has. If another topic in the class already has that name, the two join under the name as
+ * typed. Returns { from, name, key } (key: the topic now holding it), with `joined` (the other topic's name) when two
+ * joined, or { error } with nothing changed. No AI request.
+ */
+export function renameTopic(bank, about, to) {
+  const entry = topicEntryOf(bank, about);
+  if (!entry) return { error: "That topic is not in your question bank." };
+  const { name, error } = cleanTopicName(to);
+  if (error) return { error };
+  const from = topicLabelOf(entry);
+  entry.label = name;
+  const { key, joined } = joinSameName(bank, keyOf(bank, about));
+  bank.topics[key].label = name;
+  return { from, name, key, ...(joined ? { joined } : {}) };
+}
 
 /** "today", "yesterday" or "4 days ago", by calendar day on this computer. */
 export function whenLabel(at, now = Date.now()) {
@@ -286,7 +437,13 @@ export function cleanBank(raw) {
     if (!entry || typeof entry !== "object" || !Array.isArray(entry.questions)) continue;
     const about = { course: typeof entry.course === "string" ? entry.course : "", topic: typeof entry.topic === "string" ? entry.topic : "", subject: typeof entry.subject === "string" ? entry.subject : "" };
     const clean = topicEntry(bank, about, true);
-    if (typeof entry.label === "string") setTopicLabel(bank, about, entry.label);
+    if (typeof entry.label === "string" && tidy(entry.label)) clean.label ??= tidy(entry.label);
+    if (typeof entry.broad === "string" && tidy(entry.broad)) clean.broad ??= tidy(entry.broad);
+    if (Array.isArray(entry.aliases)) {
+      const wordings = new Map([...topicWordings(clean), ...entry.aliases.filter((alias) => typeof alias === "string" && tidy(alias)).map(tidy)].map((wording) => [squash(wording), wording]));
+      wordings.delete(squash(clean.topic));
+      clean.aliases = [...wordings.values()];
+    }
     if (entry.categories && typeof entry.categories === "object") {
       setIdeaCategories(bank, about, Object.entries(entry.categories).filter(([, category]) => typeof category === "string").map(([idea, category]) => ({ idea, category })));
     }

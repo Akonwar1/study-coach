@@ -1296,6 +1296,9 @@ details summary { cursor: pointer; font-weight: 600; min-height: 32px; font-size
 .pstats-trail .pstats-back { min-height: 40px; padding: 6px 14px; font-weight: 600; }
 .pstats-trail-sep { color: var(--ink-soft); font-weight: 700; }
 .pstats-trail-here { font-weight: 700; color: var(--info-ink); overflow-wrap: anywhere; }
+/* On a subtopic's page the trail names its broad topic, which opens that page (subtopics, 2026-11-20). */
+.pstats-trail .pstats-trail-parent { min-height: 40px; padding: 6px 12px; font-weight: 600; color: var(--hue-ink); border-left: 4px solid var(--hue); }
+.pstats-subtopics .pstats-typed { margin-top: 4px; }
 .pstats-topic-page > .pstats-time-row { margin-bottom: 34px; } /* room for the folder's tab above the header */
 .pstats-topic-page > .pstats-sample, .pstats-topic-page > .pstats-dev { margin-bottom: 14px; }
 
@@ -1313,6 +1316,18 @@ details summary { cursor: pointer; font-weight: 600; min-height: 32px; font-size
 .pstats-hero h3:focus { outline: none; }
 .pstats-hero h3:focus-visible { outline: 2px solid #fff; outline-offset: 3px; }
 .pstats-hero-sub { margin: 0; font-size: 14px; opacity: 0.88; overflow-wrap: break-word; }
+/* Rename topic, under the name: a quiet white outline on the folder's colour, quieter than the name it changes. */
+.pstats-topic-name-tools { margin: 8px 0 2px; }
+.pstats-hero .btn.pstats-topic-rename-button { min-height: 32px; padding: 3px 12px; font-size: 13px; color: #fff; background: rgba(255, 255, 255, 0.1); border: 1px solid rgba(255, 255, 255, 0.45); box-shadow: none; }
+.pstats-hero .btn.pstats-topic-rename-button:hover { background: rgba(255, 255, 255, 0.2); }
+.pstats-hero .btn.pstats-topic-rename-button:focus-visible { outline: 2px solid #fff; outline-offset: 2px; }
+.pstats-hero .pstats-topic-rename { max-width: 520px; margin: 0; background: rgba(255, 255, 255, 0.1); border-color: rgba(255, 255, 255, 0.55); }
+.pstats-hero .pstats-topic-rename label { color: #fff; }
+.pstats-hero .pstats-topic-rename input:focus { outline-color: #fff; }
+.pstats-hero .pstats-topic-rename .btn:not(.primary) { color: #fff; background: transparent; border-color: rgba(255, 255, 255, 0.55); }
+.pstats-hero .pstats-topic-rename .error { padding: 6px 10px; background: var(--surface); border-left: 3px solid var(--danger); }
+.pstats-topic-status { margin: 6px 0 0; font-size: 14px; font-weight: 600; color: #fff; }
+.pstats-topic-status:empty { display: none; }
 .pstats-hero-row { display: grid; grid-template-columns: auto minmax(0, 1fr); grid-template-areas: "ring range" "ring nums"; align-items: center; gap: 8px 18px; margin-top: 14px; }
 .pstats-hero-figures { display: contents; }
 /* The ring: % right as a filling circle, mint when it is going well, amber in the middle, coral when low. */
@@ -1447,10 +1462,7 @@ details summary { cursor: pointer; font-weight: 600; min-height: 32px; font-size
 .pstats-category-figure { font-family: var(--font-mono); font-size: 14px; color: var(--ink); white-space: nowrap; }
 .pstats-category-figure .pstats-percent { display: inline-block; min-width: 3.2em; }
 .pstats-category > .pstats-category-ideas { width: auto; margin: 0 12px 10px; }
-.pstats-group-ask { display: flex; flex-wrap: wrap; align-items: center; gap: 4px 12px; margin: 6px 0 4px 16px; }
-.pstats-group-ask .btn { min-height: 36px; padding: 4px 12px; font-size: 14px; }
-.pstats-group-ask p { margin: 0; font-size: 13px; color: var(--ink-soft); }
-.pstats-group-ask .error { flex-basis: 100%; }
+.pstats-group-note { margin: 6px 0 4px 16px; font-size: 13px; color: var(--ink-soft); }
 /* Changing categories (step B): a quiet Move to menu per idea, Rename under the ideas, a name box in place, and a line
    under the heading saying what the last change did. Quieter than the numbers, in the section's own hue. */
 .pstats-category-status { min-height: 1.4em; margin: 4px 0 0; font-size: 14px; font-weight: 600; color: var(--hue-ink); }
@@ -1472,7 +1484,7 @@ select.pstats-move:hover, select.pstats-move:focus { color: var(--ink); border-c
   .pstats-category-figure { display: flex; flex-direction: column; }
   .pstats-category-figure::before { content: attr(data-label); font-family: var(--font-body); font-size: 12px; font-weight: 600; color: var(--ink-soft); }
   .pstats-category-figure .pstats-split { display: none; }
-  .pstats-group-ask { margin-left: 0; }
+  .pstats-group-note { margin-left: 0; }
 }
 /* Under a topic's short label in Your stats: the wording typed in the form, small, so it can still be recognised. */
 .pstats-typed { display: block; margin: 2px 0 0 8px; font-size: 13px; font-weight: 400; color: var(--ink-soft); overflow-wrap: break-word; }

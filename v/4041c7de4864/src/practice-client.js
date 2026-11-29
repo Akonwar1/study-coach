@@ -1,6 +1,6 @@
 // Asks the practice server (worker/practice-server.js) for a set of practice questions, or for feedback on written
 // answers. The server holds the Gemini key; the app only ever talks to the server.
-import { validateFeedback, validateGroups, validatePracticeSet } from "./practice.js";
+import { validateFeedback, validatePracticeSet } from "./practice.js";
 
 const LOCAL_SERVER = "http://127.0.0.1:8787"; // `npm run practice-server`
 // The deployed server's address, filled in once it is on Cloudflare (step 4 of the practice plan in PLAN.md).
@@ -67,16 +67,4 @@ export async function requestFeedback(request) {
   const checked = validateFeedback(body, request);
   if (!checked.ok) return { error: "bad-feedback", message: "The AI’s feedback couldn’t be used. Try again in a moment." };
   return { feedback: checked.feedback };
-}
-
-/**
- * Asks the AI to sort older ideas into broader categories (request already passed cleanGroupRequest). Resolves to
- * { groups: [{ idea, category }] } or { error, message }.
- */
-export async function requestGrouping(request) {
-  const { body, error, message } = await post("/group", request, "The practice server couldn’t group your ideas. Try again in a moment.");
-  if (error) return { error, message };
-  const checked = validateGroups(body, request);
-  if (!checked.ok) return { error: "bad-groups", message: "The AI’s grouping couldn’t be used. Try again in a moment." };
-  return { groups: checked.groups };
 }

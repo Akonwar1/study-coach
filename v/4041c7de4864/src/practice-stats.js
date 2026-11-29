@@ -3,7 +3,7 @@
 // is a count or a percentage of a count, never a score made up from weights, so it can be checked against what the
 // student did (their ask, 2026-11-15: "quantifiable and real data ... easy, reliable, and intuitive"). No AI request.
 import { PRACTICE_DIFFICULTIES, PRACTICE_KINDS } from "./practice.js";
-import { categoryFor, ideaCategories, subjectName, topicKey, topicLabelOf } from "./question-bank.js";
+import { broadKeyOf, broadNameOf, categoryFor, ideaCategories, subjectName, topicKey, topicLabelOf, topicWordings } from "./question-bank.js";
 import { SUBJECT_QUESTION } from "./questions.js";
 
 const DAY = 86_400_000;
@@ -20,8 +20,19 @@ export const UNGROUPED = "Not grouped yet";
 export const categoryKeyOf = (topic, name) => `${topic}\n${squash(name)}`;
 const categoryKey = (row) => categoryKeyOf(row.topicKey, row.category);
 
-/** Every answer in the bank as one flat row, with what it was about. */
+/**
+ * Every answer in the bank as one flat row, with what it was about. `rowKey` is the row it counts towards in the topics
+ * table: its broad topic (groupKey) when two or more topics with answers share it (subtopics, 2026-11-20), else its
+ * own topic, so a lone topic looks as it always did. Worked out over the whole bank, so filters never change it.
+ */
 function answerRows(bank) {
+  const rows = flatRows(bank);
+  const subtopics = new Map();
+  for (const row of rows) subtopics.set(row.groupKey, (subtopics.get(row.groupKey) ?? new Set()).add(row.topicKey));
+  return rows.map((row) => ({ ...row, rowKey: subtopics.get(row.groupKey).size > 1 ? row.groupKey : row.topicKey }));
+}
+
+function flatRows(bank) {
   return Object.values(bank.topics).flatMap((entry) => {
     const key = topicKey(entry);
     const known = ideaCategories(entry);
@@ -36,7 +47,10 @@ function answerRows(bank) {
       topicKey: key,
       course: entry.course,
       topic: topicLabelOf(entry), // the short label where there is one
-      typed: entry.topic, // the wording typed in the form
+      typed: topicWordings(entry).join(" · "), // every wording typed in the form for it (more than one once topics joined)
+      wordings: topicWordings(entry),
+      groupKey: broadKeyOf(entry), // its broad topic, shared by its subtopics
+      group: broadNameOf(entry),
       subject: entry.subject,
     })));
   });
@@ -44,7 +58,7 @@ function answerRows(bank) {
 
 /** Whether a row fits the class, subject area, topic and category chosen ("" for any). */
 const fits = (row, { course = "", subject = "", topic = "", category = "" }) =>
-  (!course || squash(row.course) === squash(course)) && (!subject || row.subject === subject) && (!topic || row.topicKey === topic)
+  (!course || squash(row.course) === squash(course)) && (!subject || row.subject === subject) && (!topic || row.topicKey === topic || row.groupKey === topic)
   && (!category || categoryKey(row) === category);
 
 /** Right, close and missed counts, how many in all, and % right out of all of them. */
@@ -79,7 +93,9 @@ function groupBy(rows, keyOf) {
  *   byLevel one row per level answered, then "Level not recorded" for older answers
  *   categories one row per broader category within a topic, weakest first and "Not grouped yet" last, each with its ideas
  *   ideas   one row per idea (a concept within a topic), with its category and its latest answers newest first
- *   topics  one row per topic, most recently practised first
+ *   topics  one row per topic (a subtopic, where it shares a broad topic), most recently practised first
+ *   groups  the topics table: one row per broad topic with two or more subtopics answered (key "group:…", numbers
+ *           combined, its subtopics' rows in `subtopics`, latest first), and each other topic's own row (no subtopics)
  * What waits for review ignores the time range: it is about the latest answer to each question.
  */
 export function practiceStats(bank, filters, now = Date.now()) {
@@ -107,12 +123,23 @@ export function practiceStats(bank, filters, now = Date.now()) {
     };
   });
   const topics = groupBy(rows, (row) => row.topicKey).map(([key, group]) => ({
-    key, course: group[0].course, topic: group[0].topic, typed: group[0].typed, subject: group[0].subject, ...countsOf(group),
+    key, course: group[0].course, topic: group[0].topic, typed: group[0].typed, wordings: group[0].wordings, subject: group[0].subject, ...countsOf(group),
     ideas: new Set(group.map((row) => squash(row.concept))).size,
     toReview: [...review].filter((question) => question.startsWith(`${key}\n`)).length,
     ungrouped: new Set(group.filter((row) => !row.category).map((row) => squash(row.concept))).size,
     lastAt: Math.max(...group.map((row) => row.at)),
   })).sort((a, b) => b.lastAt - a.lastAt);
+  const groups = groupBy(rows, (row) => row.rowKey).map(([key, group]) => {
+    if (!key.startsWith("group:")) return { ...topics.find((topic) => topic.key === key), subtopics: [] };
+    const subtopics = topics.filter((topic) => group.some((row) => row.topicKey === topic.key));
+    return {
+      key, course: group[0].course, topic: group[0].group, typed: "", wordings: [], subject: group[0].subject, ...countsOf(group),
+      ideas: subtopics.reduce((sum, topic) => sum + topic.ideas, 0),
+      toReview: subtopics.reduce((sum, topic) => sum + topic.toReview, 0),
+      ungrouped: subtopics.reduce((sum, topic) => sum + topic.ungrouped, 0),
+      lastAt: Math.max(...group.map((row) => row.at)), subtopics,
+    };
+  }).sort((a, b) => b.lastAt - a.lastAt);
   const categories = groupBy(rows, categoryKey).map(([key, group]) => {
     const questions = new Set(group.map((row) => row.question));
     const ideasIn = ideas.filter((idea) => `${idea.topicKey}\n${squash(idea.category === UNGROUPED ? "" : idea.category)}` === key);
@@ -122,7 +149,7 @@ export function practiceStats(bank, filters, now = Date.now()) {
       ideas: sortIdeas(ideasIn, "lowest"), lastAt: Math.max(...group.map((row) => row.at)),
     };
   }).sort((a, b) => Number(b.grouped) - Number(a.grouped) || a.percentRight - b.percentRight || b.answered - a.answered || a.name.localeCompare(b.name));
-  return { totals, byKind, byLevel, categories, ideas, topics };
+  return { totals, byKind, byLevel, categories, ideas, topics, groups };
 }
 
 // How the ideas table can be sorted: the menu's choices and how each orders two ideas.
@@ -155,8 +182,9 @@ export function filterOptions(bank, filters) {
   const courses = new Map(rows.filter((row) => row.course).map((row) => [squash(row.course), row.course]));
   const subjects = SUBJECT_QUESTION.options.filter((option) => rows.some((row) => row.subject === option.id))
     .map((option) => ({ id: option.id, label: subjectName(option.id) }));
+  // Broad topics, as the topics table lists them: a lone topic under its own name.
   const topics = new Map(rows.filter((row) => fits(row, { course: filters.course, subject: filters.subject }))
-    .map((row) => [row.topicKey, { key: row.topicKey, label: row.topic, course: row.course }]));
+    .map((row) => [row.rowKey, { key: row.rowKey, label: row.rowKey === row.groupKey ? row.group : row.topic, course: row.course }]));
   const categories = new Map(rows.filter((row) => fits(row, { course: filters.course, subject: filters.subject, topic: filters.topic }))
     .map((row) => [categoryKey(row), { key: categoryKey(row), label: row.category || UNGROUPED, grouped: Boolean(row.category), topic: row.topic }]));
   return {
@@ -208,9 +236,15 @@ export function progressOverTime(bank, about, now = Date.now()) {
  * ideas have been answered twice.
  */
 export function strongestAndWeakest(numbers) {
-  const asArea = (row, name) => ({ name, answered: row.answered, right: row.right, percentRight: row.percentRight });
-  const categories = numbers.categories.filter((row) => row.grouped && row.answered >= 2).map((row) => asArea(row, row.name));
-  const ideas = numbers.ideas.filter((row) => row.answered >= 2).map((row) => asArea(row, row.concept));
+  // On a broad topic two subtopics can each have a category or idea of the same name, so a repeated name also names
+  // its subtopic ("Economic collapse · Depression bank failures"); a name used once stays as it is.
+  const asAreas = (rows, nameOf) => {
+    const uses = new Map();
+    for (const row of rows) uses.set(squash(nameOf(row)), (uses.get(squash(nameOf(row))) ?? 0) + 1);
+    return rows.map((row) => ({ name: uses.get(squash(nameOf(row))) > 1 ? `${nameOf(row)} · ${row.topic}` : nameOf(row), answered: row.answered, right: row.right, percentRight: row.percentRight }));
+  };
+  const categories = asAreas(numbers.categories.filter((row) => row.grouped && row.answered >= 2), (row) => row.name);
+  const ideas = asAreas(numbers.ideas.filter((row) => row.answered >= 2), (row) => row.concept);
   const [kind, areas] = categories.length >= 2 ? ["category", categories] : ["idea", ideas];
   if (areas.length < 2) return null;
   const sorted = [...areas].sort((a, b) => b.percentRight - a.percentRight || b.answered - a.answered || a.name.localeCompare(b.name));

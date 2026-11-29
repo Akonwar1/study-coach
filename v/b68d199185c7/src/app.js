@@ -16,13 +16,15 @@ import { METHODS } from "./methods.js";
 import { makePlan, personalizableQuestions } from "./plan.js";
 import { renderPersonalizer } from "./personalize-view.js";
 import { renderPlanPreview } from "./plan-view.js";
-import { createPracticeScreen } from "./practice-view.js";
+import { createPracticeScreen, guideSwitchOn, setGuideSwitch } from "./practice-view.js";
+import { cleanBank, topicEntryOf } from "./question-bank.js";
 import { ALL_QUESTIONS, SUBJECT_QUESTION } from "./questions.js";
 import { recommend, validateAnswers } from "./recommend.js";
 import { isComplete, isResumable, nextStep, pauseTimer, startSession, upgradeSession } from "./session.js";
+import { focusName, focusNote, focusTopics, hasFocusStep, pickFocus } from "./session-focus.js";
 import { renderSession, stopTicking } from "./session-view.js";
 import {
-  addHistoryEntry, clearActiveSession, deleteHistoryEntry, loadActiveSession, loadHistory, loadWeeklyGoal, saveActiveSession, saveWeeklyGoal,
+  addHistoryEntry, clearActiveSession, deleteHistoryEntry, loadActiveSession, loadHistory, loadQuestionBank, loadWeeklyGoal, saveActiveSession, saveWeeklyGoal,
 } from "./storage.js";
 
 const main = document.getElementById("main");
@@ -304,7 +306,10 @@ function beginSession(method, situation = { subject: answers.subject }) {
   }
   const replaced = savedSession(); // starting fresh replaces a session that was left unfinished
   if (replaced) logStoppedSession(replaced);
-  openSession(startSession(method, Date.now(), situation.subject, makePlan(method, situation)));
+  const session = startSession(method, Date.now(), situation.subject, makePlan(method, situation));
+  // Weak spots, part C: the practised topic whose weak ideas the session names, picked with nothing to press.
+  session.focus = hasFocusStep(method.id) ? pickFocus(cleanBank(loadQuestionBank()), situation.subject) : null;
+  openSession(session);
 }
 
 function openSession(session) {
@@ -350,6 +355,28 @@ function readMoreFromSession(methodId) {
   openMethodPage(methodId, { fromSession: true });
 }
 
+/**
+ * What the session screen needs to fit the session to a practised topic (see renderFocusLine in session-view.js), or
+ * null when the switch is off, the method has no step for it, or nothing practised has weak ideas. Read fresh from
+ * the bank on every redraw, so the ideas follow the latest practice.
+ */
+function sessionFocus(method) {
+  if (!hasFocusStep(method.id) || !guideSwitchOn()) return null;
+  const bank = cleanBank(loadQuestionBank());
+  const topics = focusTopics(bank);
+  if (topics.length === 0) return null;
+  const about = activeSession.focus && typeof activeSession.focus.course === "string" && typeof activeSession.focus.topic === "string" ? activeSession.focus : null;
+  const chosen = about ? topicEntryOf(bank, about) : null;
+  return {
+    name: focusName(bank, about),
+    current: topics.findIndex((topic) => topicEntryOf(bank, topic.about) === chosen),
+    topics: topics.map((topic) => (topic.course ? `${topic.name} (${topic.course})` : topic.name)),
+    note: (stepId) => focusNote(bank, about, method.id, stepId),
+    onPick: (index) => updateSession({ ...activeSession, focus: index === null ? null : topics[index].about }),
+    onTurnOff: () => { setGuideSwitch(false); updateSession(activeSession); },
+  };
+}
+
 function renderSessionScreen() {
   const method = methodById(activeSession.methodId);
   const subject = SUBJECT_QUESTION.options.find((option) => option.id === activeSession.subject);
@@ -358,6 +385,7 @@ function renderSessionScreen() {
     subject: activeSession.subject,
     subjectLabel: subject && subject.id !== "other" ? subject.label : "",
     session: activeSession,
+    focus: sessionFocus(method),
     onUpdate: updateSession,
     onNext: advanceSession,
     onFinishEarly: () => finishSession(method, activeSession, false),

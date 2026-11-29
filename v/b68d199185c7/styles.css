@@ -1059,7 +1059,8 @@ details summary { cursor: pointer; font-weight: 600; min-height: 32px; font-size
 .practice-error .btn { min-height: 36px; padding: 4px 14px; font-size: 14px; background: var(--surface); }
 /* The adjust bar: the folded form once a set exists, in the tab's teal, so the set can be steered without leaving it. */
 .practice-adjust { display: flex; flex-direction: column; gap: 10px; padding: 12px 14px 14px; background: var(--hue-soft); border-left: 4px solid var(--hue); border-radius: 0 6px 6px 0; }
-.practice-adjust-summary { margin: 0; color: var(--hue-ink); overflow-wrap: anywhere; }
+/* Class, subject area and topic at the top of the bar, laid out like the form's own row (2026-11-29). */
+.practice-adjust-about { gap: 10px 12px; padding-bottom: 10px; border-bottom: 1px solid color-mix(in srgb, var(--hue) 30%, transparent); }
 .practice-adjust-controls { display: flex; flex-direction: column; gap: 8px; }
 .practice-adjust-row { display: grid; grid-template-columns: 76px 1fr; align-items: center; gap: 8px; }
 .practice-adjust-label { font-size: 14px; font-weight: 600; color: var(--hue-ink); }
@@ -1082,7 +1083,7 @@ details summary { cursor: pointer; font-weight: 600; min-height: 32px; font-size
 }
 /* With a set on screen, the form opens as "More settings" under the bar; the bar already holds these parts. */
 .practice-form.as-settings { margin-top: 10px; }
-.practice-form.as-settings :is(.practice-kinds, .practice-size, .practice-field:has(#practice-focus), button[type="submit"]) { display: none; }
+.practice-form.as-settings :is(.practice-about, .practice-kinds:not(.practice-fit), .practice-size, .practice-field:has(#practice-focus), button[type="submit"]) { display: none; }
 /* The first question of an added group says how it was asked for. */
 .practice-batch-note { margin: 0; align-self: flex-start; font-size: 13px; font-style: italic; color: var(--ink-soft); }
 /* Tools on a question's top line: small buttons styled like the app's others (filled, dark text, a raised edge), each
@@ -1118,6 +1119,45 @@ details summary { cursor: pointer; font-weight: 600; min-height: 32px; font-size
 .practice-q-level { display: inline-flex; align-items: center; gap: 4px; margin: 0; padding: 1px 8px 1px 6px; font-size: 13px; font-weight: 600; color: var(--hue-ink); border: 1px solid var(--hue); border-radius: 999px; white-space: nowrap; }
 .practice-q-level .why-icon { display: inline-flex; width: auto; height: auto; border: 0; background: none; color: inherit; }
 .practice-q-level svg { width: 13px; height: 13px; flex: none; }
+/* "Back for review" (2c-2): a question brought back from the bank. Filled rather than outlined, so it reads apart from the level tag beside it. */
+.practice-q-review { display: inline-flex; align-items: center; gap: 4px; margin: 0; padding: 2px 9px 2px 7px; font-size: 13px; font-weight: 600; color: var(--hue-ink); background: var(--hue-soft); border-radius: 999px; white-space: nowrap; }
+.practice-q-review .why-icon { display: inline-flex; width: auto; height: auto; border: 0; background: none; color: inherit; }
+.practice-q-review svg { width: 13px; height: 13px; flex: none; }
+/* Worth revisiting (2c-2 part B): other topics with ideas to look at again. Quiet on purpose: a thin outline, no fill
+   colour, small type, so it reads as a suggestion and never as a to-do list. */
+.practice-revisit { margin: 16px 0; padding: 10px 14px 12px; border: 1px solid var(--line); border-radius: 6px; }
+.practice-revisit[hidden] { display: none; }
+.practice-revisit-title { display: flex; align-items: center; gap: 6px; margin: 0 0 6px; font-size: 14px; font-weight: 600; color: var(--hue-ink); }
+.practice-revisit-title .why-icon { display: inline-flex; width: auto; height: auto; border: 0; background: none; color: inherit; }
+.practice-revisit-title svg { width: 16px; height: 16px; flex: none; }
+.practice-revisit ul { margin: 0; padding: 0; list-style: none; display: flex; flex-direction: column; }
+.practice-revisit li { display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: 4px 12px; padding: 6px 0; }
+.practice-revisit li + li { border-top: 1px solid var(--line); }
+.practice-revisit-what { flex: 1 1 16em; margin: 0; font-size: 14px; line-height: 1.45; color: var(--ink-soft); overflow-wrap: anywhere; }
+.practice-revisit-what strong { color: var(--ink); font-weight: 600; }
+.practice-revisit .btn { min-height: 32px; padding: 2px 12px; font-size: 13px; }
+/* The one quiet line saying how a set was fitted to the student's weak spots: small, no box, quieter than the questions. */
+.practice-fit-note { display: flex; flex-wrap: wrap; align-items: center; gap: 4px 8px; margin: 12px 0 0; font-size: 14px; line-height: 1.45; color: var(--ink-soft); }
+.practice-fit-note[hidden] { display: none; }
+.practice-fit-note > span:not(.why-icon) { flex: 1 1 18em; }
+.practice-fit-note .why-icon { display: inline-flex; width: auto; height: auto; border: 0; background: none; color: var(--hue-ink); }
+.practice-fit-note svg { width: 16px; height: 16px; flex: none; }
+.practice-fit-note .practice-fit-change { min-height: 32px; padding: 2px 12px; font-size: 13px; }
+/* Weak spots in guided sessions (2c-2, part C): a quiet teal line under the progress line naming the practised topic,
+   with Change opening a row of topic choices, and a box on the step where material is chosen naming the weak ideas. */
+.session-focus { margin: 0 0 12px; }
+.session-focus-what { display: flex; flex-wrap: wrap; align-items: center; gap: 4px 8px; margin: 0; font-size: 14px; line-height: 1.45; color: var(--ink-soft); }
+.session-focus-what > span:not(.why-icon) { flex: 1 1 16em; overflow-wrap: anywhere; }
+.session-focus-what .why-icon, .practice-focus .why-icon { display: inline-flex; width: auto; height: auto; border: 0; background: none; color: var(--hue-ink); }
+.session-focus-what svg, .practice-focus svg { width: 16px; height: 16px; flex: none; }
+.session-focus-change { min-height: 32px; padding: 2px 12px; font-size: 13px; }
+.session-focus-choices { display: flex; flex-wrap: wrap; gap: 6px; margin: 8px 0 0; padding: 10px 12px; border: 1px solid var(--line); border-left: 3px solid var(--hue); border-radius: 6px; background: var(--surface); }
+.session-focus-choices .btn { min-height: 36px; padding: 4px 12px; font-size: 14px; }
+.session-focus-choices .btn[aria-pressed="true"] { font-weight: 600; color: var(--hue-ink); background: var(--hue-soft); border-color: var(--hue); box-shadow: inset 0 0 0 1px var(--hue); }
+.session-focus-choices .btn:last-child { margin-left: auto; color: var(--ink-soft); }
+.step-note.practice-focus { background: var(--hue-soft); border-left-color: var(--hue); }
+.step-note.practice-focus p { margin: 0; }
+.step-note.practice-focus .mindset-label { display: flex; align-items: center; gap: 6px; margin-bottom: 4px; font-size: 13px; font-weight: 600; letter-spacing: 0.04em; text-transform: uppercase; color: var(--hue-ink); }
 .practice-reveal-label { margin: 0; font-size: 14px; font-weight: 600; color: var(--hue-ink); }
 /* The question itself, in the reading serif at a calm weight, with lines kept to a comfortable length. */
 .practice-prompt { max-width: 38em; font-family: var(--font-display); font-size: 19px; font-weight: 400; line-height: 1.55; color: var(--ink); }

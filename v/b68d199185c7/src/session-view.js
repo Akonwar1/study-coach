@@ -1,6 +1,7 @@
 import { button, el } from "./dom.js";
 import { describeFit } from "./library.js";
 import { formatClock, goToStep, isTimerRunning, pauseTimer, previousStep, remainingMs, resetTimer, skipStep, startTimer, stepRemainingMs } from "./session.js";
+import { renderIcon } from "./icons.js";
 import { renderAdjustedNotes } from "./plan-view.js";
 import { renderStepStrip, renderVisual } from "./visuals.js";
 
@@ -9,6 +10,8 @@ const MINUTE_MS = 60_000;
 let tickHandle = null;
 // Which panels are open, remembered between steps so reading the method's description is not undone by moving on.
 const openPanels = { about: false, steps: false };
+// Whether the list under the practice line's Change button is open, kept while the screen redraws.
+let focusChoicesOpen = false;
 
 /** Stops the clock; call whenever the session screen is replaced. */
 export function stopTicking() {
@@ -81,13 +84,58 @@ function renderFinishEarly(onFinishEarly) {
 }
 
 /**
+ * The quiet line under the progress line naming the practised topic the session is fitted to (weak spots, part C),
+ * with Change opening a short list: each practised topic with weak ideas, none for this session, or off for all.
+ * `focus` = { name ("" when none is chosen), current (the chosen topic's index in topics, or -1), topics: [label],
+ * onPick(index or null), onTurnOff() }.
+ */
+function renderFocusLine(focus) {
+  const toggle = button(focus.name ? "Change" : "Choose", { onClick: () => { focusChoicesOpen = !focusChoicesOpen; draw(); } });
+  toggle.classList.add("session-focus-change");
+  const line = el("div", { className: "session-focus", attrs: { "data-kind": "practice" } });
+  const pick = (action) => { focusChoicesOpen = false; action(); };
+  const choice = (label, onClick, pressed = false) => {
+    const node = button(label, { onClick });
+    node.setAttribute("aria-pressed", String(pressed));
+    return node;
+  };
+  function draw() {
+    toggle.setAttribute("aria-expanded", String(focusChoicesOpen));
+    line.replaceChildren(
+      el("p", { className: "session-focus-what" }, [
+        renderIcon("review"),
+        el("span", { text: focus.name ? `Fitted to your practice on ${focus.name}` : "Not fitted to a topic you’ve practised" }),
+        toggle,
+      ]),
+      ...(focusChoicesOpen ? [el("div", { className: "session-focus-choices", attrs: { role: "group", "aria-label": "Fit this session to" } }, [
+        ...focus.topics.map((label, index) => choice(label, () => pick(() => focus.onPick(index)), index === focus.current)),
+        choice("None for this session", () => pick(() => focus.onPick(null)), !focus.name),
+        choice("Turn off for all sessions", () => pick(focus.onTurnOff)),
+      ])] : []),
+    );
+  }
+  draw();
+  return line;
+}
+
+/** The box naming the weak ideas on a method's focus step: note = { heading, text }. */
+function renderFocusNote(note) {
+  return el("div", { className: "step-note practice-focus", attrs: { "data-kind": "practice" } }, [
+    el("p", { className: "mindset-label" }, [renderIcon("review"), note.heading]),
+    el("p", { text: note.text }),
+  ]);
+}
+
+/**
  * Shows one step of a guided session and returns the screen's element.
  * The steps come from the session's own plan (see plan.js), already tailored to the student's subject and answers.
  * onUpdate(session) is called with every change so the caller can save and redraw;
  * onNext() moves on (the caller decides when the session is finished); onFinishEarly() ends it now;
  * onReadMore() (optional) opens the method's in-depth page; onLeave() goes home with the session saved.
+ * focus (optional, see renderFocusLine) fits the session to a practised topic; focus.note(stepId) is the weak-ideas
+ * box for a step, or null.
  */
-export function renderSession({ method, subject, subjectLabel, session, onUpdate, onNext, onFinishEarly, onReadMore, onLeave }) {
+export function renderSession({ method, subject, subjectLabel, session, focus = null, onUpdate, onNext, onFinishEarly, onReadMore, onLeave }) {
   stopTicking();
   const now = Date.now();
   const steps = session.plan.steps;
@@ -100,6 +148,7 @@ export function renderSession({ method, subject, subjectLabel, session, onUpdate
   const goTo = (index) => onUpdate(goToStep(session, index, Date.now()));
   const strip = renderStepStrip(steps, session.stepIndex, { statuses: session.statuses, fractions, onPick: goTo });
   const isLastStep = session.stepIndex === steps.length - 1;
+  const focusNote = focus?.note(step.id) ?? null;
 
   const clock = el("p", { className: "clock", attrs: { role: "timer" } });
   const status = el("p", { className: "clock-status" });
@@ -147,12 +196,14 @@ export function renderSession({ method, subject, subjectLabel, session, onUpdate
 
   return el("section", { className: "session" }, [
     el("p", { className: "progress", text: `${method.name}${subjectLabel ? ` for ${subjectLabel}` : ""} · step ${session.stepIndex + 1} of ${steps.length}` }),
+    ...(focus ? [renderFocusLine(focus)] : []),
     strip.node,
     el("div", { className: "session-panels" }, [renderAboutPanel(method, onReadMore), renderStepsPanel(steps, session, goTo)]),
     el("h2", { text: step.title }),
     ...renderAdjustedNotes(step),
     ...(visual ? [el("div", { className: "visual-wrap" }, [visual.node])] : []),
     el("p", { className: "instruction", text: step.instruction }),
+    ...(focusNote ? [renderFocusNote(focusNote)] : []),
     ...(step.mindset ? [el("div", { className: "step-note mindset" }, [el("p", { className: "mindset-label", text: "How to think about it" }), el("p", { text: step.mindset })])] : []),
     ...(step.example ? [el("p", { className: "step-note example", text: `Example: ${step.example}` })] : []),
     ...(step.tip ? [el("p", { className: "step-note tip", text: `Tip: ${step.tip}` })] : []),

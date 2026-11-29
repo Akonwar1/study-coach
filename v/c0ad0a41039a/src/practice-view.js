@@ -25,12 +25,12 @@
 import { button, el } from "./dom.js";
 import { renderIcon } from "./icons.js";
 import {
-  cleanFeedbackRequest, cleanGroupRequest, cleanPracticeRequest, PRACTICE_DIFFICULTIES, PRACTICE_KINDS, PRACTICE_LIMITS, splitPromptCode, validatePracticeSet,
+  cleanFeedbackRequest, cleanPracticeRequest, PRACTICE_DIFFICULTIES, PRACTICE_KINDS, PRACTICE_LIMITS, splitPromptCode, validatePracticeSet,
 } from "./practice.js";
 import { checkWrittenAnswer } from "./practice-check.js";
-import { requestFeedback, requestGrouping, requestPracticeSet } from "./practice-client.js";
+import { requestFeedback, requestPracticeSet } from "./practice-client.js";
 import {
-  addQuestions, categoryFor, cleanBank, recordResult, setIdeaCategories, setTopicLabel, topicCategories, topicKey, topicLabelOf, topicStanding, ungroupedIdeas,
+  addQuestions, broadTopicNames, categoryFor, cleanBank, otherTopicNames, recordResult, setBroadTopic, setIdeaCategories, setTopicLabel, topicCategories, topicEntryOf, topicKey, topicLabelOf, topicStanding, ungroupedIdeas,
 } from "./question-bank.js";
 import { SUBJECT_QUESTION } from "./questions.js";
 import { playEntrance } from "./motion.js";
@@ -55,11 +55,10 @@ const isChoice = (question) => question.kind === "multiple-choice" || question.k
 const blankProgress = (set) => set.questions.map(() => ({ picked: null, typed: "", revealed: false, checkedTyped: null, grade: null, feedback: null }));
 const kindLabel = (id) => PRACTICE_KINDS.find((kind) => kind.id === id).label;
 const difficultyLabel = (id) => PRACTICE_DIFFICULTIES.find((option) => option.id === id).label;
-// Shorter names for the levels in the adjust bar's chips, so the row fits on a phone.
-const LEVEL_CHIP_LABELS = { intro: "Getting started", standard: "Like homework", challenging: "Like a hard exam", mixed: "A mix" };
 // A set that has been added to can hold more questions, and more kinds, than its last request asked for, so a saved
-// set is checked against these looser limits.
-const SAVED_SET_LIMITS = { kinds: PRACTICE_KINDS.map((kind) => kind.id), count: PRACTICE_LIMITS.maxSet };
+// set is checked against these looser limits. Its questions keep the levels they were saved with, whatever level the
+// last request asked for, so it is checked as "A mix".
+const SAVED_SET_LIMITS = { kinds: PRACTICE_KINDS.map((kind) => kind.id), count: PRACTICE_LIMITS.maxSet, difficulty: "mixed" };
 
 const plural = (n, word) => `${n} ${n === 1 ? word : `${word}s`}`;
 const aboutOf = (request) => ({ course: request?.course ?? "", topic: request?.topic ?? "", subject: request?.subject ?? "" });
@@ -125,35 +124,37 @@ export function createPracticeScreen({ initialSubject } = {}) {
     const slot = state.progress[index];
     const result = outcome(question, slot);
     if (!result) return;
-    recordResult(state.bank, slot.about ?? aboutOf(state.lastRequest), question, result, { attempt: slot.attempt ?? null, level: slot.level ?? state.lastRequest?.difficulty ?? null }); // slots filed before levels were kept use the set's
+    // Each answer is saved at its question's own level (2c-1+++); questions saved before they had one use the set's.
+    const level = question.level || (slot.level ?? state.lastRequest?.difficulty ?? null);
+    recordResult(state.bank, slot.about ?? aboutOf(state.lastRequest), question, result, { attempt: slot.attempt ?? null, level });
     saveQuestionBank(state.bank);
   }
   const range = (from, count) => Array.from({ length: count }, (_, i) => from + i);
   /** Question `index`'s broader category, as the bank knows it (so ideas grouped later show it too); "" if none. */
   function shownCategory(index) {
     const question = state.set.questions[index];
-    const entry = state.bank.topics[topicKey(state.progress[index].about ?? aboutOf(state.lastRequest))];
+    const entry = topicEntryOf(state.bank, state.progress[index].about ?? aboutOf(state.lastRequest));
     return entry ? categoryFor(entry, question) : question.category ?? "";
   }
   /**
-   * Sorts a topic's ideas that have no category into broader ones, with one AI request that sends only the idea names
-   * (and the class and topic). Resolves to {} or { message } on failure, when nothing changes.
+   * What every question request carries about its topic from the bank: the categories in use (so the AI reuses them),
+   * the older ideas with no category (sorted in that same request, so they never need a request of their own), and the
+   * names of the class's other topics and broad topics (so the AI names this one like the matching one and the two
+   * join, or puts it under the broad topic it belongs to as a subtopic).
    */
-  async function groupIdeas(topic) {
-    const about = { course: topic.course, topic: topic.topic };
-    const cleaned = cleanGroupRequest({
-      course: topic.course, topic: topic.topic,
-      ideas: ungroupedIdeas(state.bank, about).slice(0, PRACTICE_LIMITS.groupIdeas),
-      categories: topicCategories(state.bank, about),
-    });
-    if (!cleaned.ok) return { message: cleaned.error };
-    const result = await requestGrouping(cleaned.request);
-    if (result.error) return { message: result.message };
-    setIdeaCategories(state.bank, about, result.groups);
-    saveQuestionBank(state.bank);
-    drawStanding();
-    drawSet();
-    return {};
+  const topicContext = (about) => ({
+    categories: topicCategories(state.bank, about), ungrouped: ungroupedIdeas(state.bank, about),
+    otherTopics: otherTopicNames(state.bank, about), broadTopics: broadTopicNames(state.bank, about),
+  });
+  /**
+   * Files the older ideas the AI sorted in a reply under their categories, then drops them from the set. An idea that
+   * has a category by now (the student's, or one from this reply's own questions) keeps it.
+   */
+  function fileGroups(request, set) {
+    const about = aboutOf(request);
+    const open = new Set(ungroupedIdeas(state.bank, about).map((idea) => idea.toLowerCase()));
+    setIdeaCategories(state.bank, about, (set.groups ?? []).filter(({ idea }) => open.has(idea.toLowerCase())));
+    delete set.groups;
   }
   // A bank cleaned on loading (an older version, see cleanBank) is saved at once, so the cleanup sticks.
   const savedBank = loadQuestionBank();
@@ -241,7 +242,7 @@ export function createPracticeScreen({ initialSubject } = {}) {
   form.addEventListener("submit", (event) => {
     event.preventDefault();
     state.form.kinds = kindBoxes.filter(({ box }) => box.checked).map(({ kind }) => kind.id); // read the boxes as they are now
-    const cleaned = cleanPracticeRequest({ ...state.form, categories: topicCategories(state.bank, state.form) });
+    const cleaned = cleanPracticeRequest({ ...state.form, ...topicContext(state.form) });
     state.formError = !cleaned.ok ? cleaned.error : state.form.kinds.length === 0 ? "Pick at least one kind of question." : "";
     if (state.formError) { drawStatus(); return; }
     ask(cleaned.request, "new");
@@ -312,7 +313,7 @@ export function createPracticeScreen({ initialSubject } = {}) {
     adjustControls.replaceChildren(
       // Every level is a chip, chosen like kinds and how many; the student found Easier/Harder steppers confusing.
       adjustRow("Level", PRACTICE_DIFFICULTIES.map((option) =>
-        chip(LEVEL_CHIP_LABELS[option.id], state.form.difficulty === option.id, () => adjust({ difficulty: option.id }), { className: "practice-level-chip" }))),
+        chip(option.short, state.form.difficulty === option.id, () => adjust({ difficulty: option.id }), { className: "practice-level-chip" }))),
       adjustRow("Kinds", PRACTICE_KINDS.map((kind) => {
         const on = state.form.kinds.includes(kind.id);
         const onlyOne = on && state.form.kinds.length === 1; // at least one kind must stay chosen
@@ -336,7 +337,7 @@ export function createPracticeScreen({ initialSubject } = {}) {
   /** Sends the bar's settings: "add" appends to the set, "new" replaces it. Either way the AI is told what is there. */
   function askFromBar(mode) {
     const avoid = state.set.questions.map((question) => question.prompt).slice(-PRACTICE_LIMITS.avoidCount);
-    const cleaned = cleanPracticeRequest({ ...state.form, avoid, categories: topicCategories(state.bank, state.form) });
+    const cleaned = cleanPracticeRequest({ ...state.form, avoid, ...topicContext(state.form) });
     state.adjustError = cleaned.ok ? "" : cleaned.error;
     if (!cleaned.ok) { drawAdjust(); return; }
     ask(cleaned.request, mode);
@@ -402,6 +403,8 @@ export function createPracticeScreen({ initialSubject } = {}) {
       fileInBank(range(0, result.set.questions.length), request);
     }
     setTopicLabel(state.bank, aboutOf(request), result.set.topicLabel); // a short header for the topic in the stats
+    setBroadTopic(state.bank, aboutOf(request), result.set.broadTopic); // the broad topic it is a subtopic of
+    fileGroups(request, result.set);
     saveQuestionBank(state.bank);
     Object.assign(state, { status: "ready", lastRequest: request });
     save();
@@ -650,7 +653,7 @@ export function createPracticeScreen({ initialSubject } = {}) {
       variant: change.variant,
       basedOn: { kind: question.kind, concept: question.concept, category: shownCategory(index), prompt: question.prompt, answer: question.answer },
       avoid: state.set.questions.map((q) => q.prompt).slice(-PRACTICE_LIMITS.avoidCount),
-      categories: topicCategories(state.bank, state.form),
+      ...topicContext(state.form),
     });
     state.changeErrors = {};
     if (!cleaned.ok) { state.changeErrors[index] = cleaned.error; redraw(index); return; }
@@ -678,6 +681,10 @@ export function createPracticeScreen({ initialSubject } = {}) {
       fileInBank(range(at, added.length), cleaned.request);
       focusAt = at;
     }
+    if (!result.error) {
+      fileGroups(cleaned.request, result.set);
+      saveQuestionBank(state.bank);
+    }
     save();
     drawAdjust();
     drawStanding();
@@ -700,6 +707,9 @@ export function createPracticeScreen({ initialSubject } = {}) {
           ...(shownCategory(index) ? [el("p", { className: "practice-category", text: shownCategory(index) })] : []),
           ...(question.concept ? [el("p", { className: "practice-concept", text: question.concept })] : []),
           el("p", { className: "practice-q-label", text: `Question ${index + 1} · ${kindLabel(question.kind)}` }),
+          // The question's own level, so in a mixed set the hard ones can be told apart (the student, 2026-11-29). Always
+          // on its own line, so where it sits does not depend on how wide the column is.
+          ...(question.level ? [el("p", { className: "practice-q-level", attrs: { "data-kind": "level" } }, [renderIcon("level"), difficultyLabel(question.level)])] : []),
         ]),
         renderChanges(question, index),
       ]),
@@ -841,7 +851,7 @@ export function createPracticeScreen({ initialSubject } = {}) {
       el("summary", {}, [
         renderIcon("level"),
         el("span", { className: "standing-title", text: "How you’re doing" }),
-        el("span", { className: "standing-on", text: [about.course, state.bank.topics[topicKey(about)] ? topicLabelOf(state.bank.topics[topicKey(about)]) : shortTopicName(about.topic)].filter(Boolean).join(" · ") || "your own topic" }),
+        el("span", { className: "standing-on", text: [about.course, topicEntryOf(state.bank, about) ? topicLabelOf(topicEntryOf(state.bank, about)) : shortTopicName(about.topic)].filter(Boolean).join(" · ") || "your own topic" }),
       ]),
       ...(ideas.length === 0
         ? [el("p", { className: "standing-empty", text: "Nothing answered on this topic yet. Answer a question and its idea shows up here, with how you’re doing on it." })]
@@ -855,7 +865,7 @@ export function createPracticeScreen({ initialSubject } = {}) {
 
   // Your stats: every answer as plain numbers, apart from any one set.
   const stats = createStatsView({
-    getBank: () => state.bank, filters: state.statsFilters, onChange: save, groupIdeas,
+    getBank: () => state.bank, filters: state.statsFilters, onChange: save,
     onBankChange: () => { saveQuestionBank(state.bank); drawStanding(); drawSet(); },
     onTopicPage: (open) => showHeading(!open),
     onPractise: practiseTopic,
@@ -878,7 +888,8 @@ export function createPracticeScreen({ initialSubject } = {}) {
    */
   function practiseTopic(about, focus) {
     // Notes pasted for another topic would steer the questions away from this one, so they go; this topic's stay.
-    if (topicKey(about) !== topicKey(state.form)) {
+    const sameTopic = topicKey(about) === topicKey(state.form) || (topicEntryOf(state.bank, about) ?? false) === topicEntryOf(state.bank, state.form); // either wording of a joined topic
+    if (!sameTopic) {
       state.form.material = "";
       material.value = "";
       showCharCount();

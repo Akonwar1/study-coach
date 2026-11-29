@@ -17,6 +17,7 @@
   --manila-ink: #e0a94c;
   --danger: #e8837a;
   --danger-soft: #341c1a;
+  --danger-ink: #f0a39b;
   --good: #72d39b;
   --good-soft: #17301f;
   --good-ink: #72d39b;
@@ -56,6 +57,7 @@
   --manila-ink: #7a4f0f;
   --danger: #b8433a;
   --danger-soft: #fbeae8;
+  --danger-ink: #93342b;
   --good: #23744a;
   --good-soft: #e1f2e8;
   --good-ink: #1a5c39;
@@ -1111,6 +1113,11 @@ details summary { cursor: pointer; font-weight: 600; min-height: 32px; font-size
 @media (max-width: 560px) { .practice-q-head { grid-template-columns: minmax(0, 1fr); } }
 .practice-concept { margin: 0; padding: 3px 10px 3px 9px; font-size: 15px; font-weight: 700; line-height: 1.35; color: var(--hue-ink); background: var(--hue-soft); border-left: 3px solid var(--hue); border-radius: 0 4px 4px 0; overflow-wrap: anywhere; }
 .practice-q-label { margin: 0; font-size: 14px; color: var(--ink-soft); }
+/* The question's own level (2c-1+++): an outlined pill in the level hue on its own line under the number and kind, so it
+   reads as a tag without competing with the filled idea tab above it. */
+.practice-q-level { display: inline-flex; align-items: center; gap: 4px; margin: 0; padding: 1px 8px 1px 6px; font-size: 13px; font-weight: 600; color: var(--hue-ink); border: 1px solid var(--hue); border-radius: 999px; white-space: nowrap; }
+.practice-q-level .why-icon { display: inline-flex; width: auto; height: auto; border: 0; background: none; color: inherit; }
+.practice-q-level svg { width: 13px; height: 13px; flex: none; }
 .practice-reveal-label { margin: 0; font-size: 14px; font-weight: 600; color: var(--hue-ink); }
 /* The question itself, in the reading serif at a calm weight, with lines kept to a comfortable length. */
 .practice-prompt { max-width: 38em; font-family: var(--font-display); font-size: 19px; font-weight: 400; line-height: 1.55; color: var(--ink); }
@@ -1223,7 +1230,7 @@ details summary { cursor: pointer; font-weight: 600; min-height: 32px; font-size
 .pstats-time-label { font-size: 13px; font-weight: 600; color: var(--hue-ink); }
 .pstats-time { display: flex; flex-wrap: wrap; gap: 6px; }
 .pstats-filters .btn, .pstats-none .btn, .pstats-ideas-body > .btn { min-height: 36px; padding: 4px 12px; font-size: 14px; }
-.pstats-time .btn[aria-pressed="true"] { color: var(--hue-ink); background: var(--hue-soft); border-color: var(--hue); box-shadow: inset 0 0 0 1px var(--hue); }
+:is(.pstats-time, .pstats-idea-view) .btn[aria-pressed="true"] { color: var(--hue-ink); background: var(--hue-soft); border-color: var(--hue); box-shadow: inset 0 0 0 1px var(--hue); }
 .pstats-time-row > .btn { margin-left: auto; }
 .pstats-showing { margin: 12px 0; color: var(--ink); overflow-wrap: anywhere; }
 .pstats-none { display: flex; flex-wrap: wrap; align-items: center; gap: 10px 14px; padding: 14px; background: var(--surface-2); border: 1px dashed var(--line); border-radius: 6px; }
@@ -1254,9 +1261,12 @@ details summary { cursor: pointer; font-weight: 600; min-height: 32px; font-size
 .pstats-section { position: relative; margin-bottom: 16px; padding: 16px 14px 14px; background: var(--surface-2); border: 1px solid var(--line); border-radius: 4px; box-shadow: var(--shadow-card); }
 .pstats-section::before { content: ""; position: absolute; inset: 0 0 auto 0; height: 4px; background: linear-gradient(90deg, var(--accent), var(--manila)); border-radius: 4px 4px 0 0; }
 .pstats-pair { display: grid; grid-template-columns: repeat(auto-fit, minmax(min(100%, 380px), 1fr)); gap: 0 14px; }
-.pstats-idea-tools { display: grid; grid-template-columns: minmax(0, 2fr) minmax(0, 1fr); gap: 10px 14px; margin: 10px 0 8px; }
+.pstats-idea-tools { display: grid; grid-template-columns: minmax(0, 2fr) minmax(0, 1fr) auto; gap: 10px 14px; margin: 10px 0 8px; }
 .pstats-tool { display: flex; flex-direction: column; gap: 4px; }
-.pstats-tool label { font-size: 13px; font-weight: 600; color: var(--hue-ink); }
+.pstats-tool :is(label, .pstats-tool-label) { font-size: 13px; font-weight: 600; color: var(--hue-ink); }
+/* Summary or By level for the ideas table: two buttons chosen like the time range. */
+.pstats-idea-view { display: flex; gap: 6px; }
+.pstats-idea-view .btn { min-height: 44px; white-space: nowrap; }
 .pstats-tool input, .pstats-tool select { min-height: 44px; padding: 8px 10px; font: inherit; border: 1px solid var(--line); border-radius: 6px; background: var(--surface); color: var(--ink); }
 
 /* Tables: numbers in the code font so columns line up; on a phone each row stacks into a small card. */
@@ -1271,6 +1281,27 @@ details summary { cursor: pointer; font-weight: 600; min-height: 32px; font-size
 .pstats-table thead th { white-space: nowrap; }
 .pstats-table .pstats-topic-cell { min-width: 9em; font-family: inherit; white-space: normal; overflow-wrap: break-word; }
 .pstats-course { color: var(--ink-soft); }
+/* The ideas table (2026-11-29, "a dull wall of text"): each row leads with the idea's name, its category, topic and class
+   on a quiet line beneath; % right and each level are badges coloured by how they are going (the ring's bands); rows
+   alternate in shade so the eye can follow one across. */
+.pstats-ideas tbody tr:nth-child(even) { background: color-mix(in srgb, var(--hue-soft) 45%, transparent); }
+.pstats-ideas :is(th, td) { padding-top: 10px; padding-bottom: 10px; }
+.pstats-ideas :is(th, td):first-child { padding-left: 10px; }
+.pstats-idea-concept { display: block; font-size: 16px; font-weight: 700; color: var(--ink); }
+.pstats-idea-where { display: block; margin-top: 2px; font-size: 13px; font-weight: 400; color: var(--ink-soft); }
+.pstats-badge { display: inline-block; min-width: 3.4em; padding: 2px 8px; font-family: var(--font-body); font-size: 14px; font-weight: 700; text-align: center; border-radius: 999px; font-variant-numeric: tabular-nums; }
+.pstats-badge[data-band="good"] { color: var(--good-ink); background: var(--good-soft); }
+.pstats-badge[data-band="middle"] { color: var(--manila-ink); background: var(--manila-soft); }
+.pstats-badge[data-band="low"] { color: var(--danger-ink); background: var(--danger-soft); }
+.pstats-badge[data-band="none"] { color: var(--ink-soft); background: var(--graphite-soft); }
+.pstats-right-cell { display: flex; align-items: center; gap: 8px; }
+.pstats-of { font-family: var(--font-body); font-size: 13px; color: var(--ink-soft); }
+.pstats-table .pstats-when-cell { font-family: var(--font-body); color: var(--ink-soft); }
+.pstats-level-cell .pstats-badge { min-width: 3em; font-size: 13px; }
+/* Each level's scores sit centred under its heading, in three columns of the same width, so no score drifts to the side
+   of the level it belongs to (the student, 2026-11-29). */
+.pstats-ideas :is(.pstats-level-head, .pstats-level-cell) { width: 7.5em; padding-left: 4px; padding-right: 4px; text-align: center; white-space: normal; }
+.pstats-level-cell.is-empty { color: var(--ink-soft); }
 .pstats-percent { font-weight: 600; color: var(--hue-ink); }
 .pstats-percent-cell { min-width: 110px; }
 .pstats-percent-cell .pstats-percent { display: inline-block; min-width: 3.2em; }
@@ -1278,10 +1309,12 @@ details summary { cursor: pointer; font-weight: 600; min-height: 32px; font-size
 .pstats-split-right { background: var(--good); }
 .pstats-split-close { background: var(--manila); }
 .pstats-split-missed { background: var(--graphite); }
-.pstats-marks { display: inline-flex; gap: 4px; font-weight: 700; }
-.pstats-mark.right { color: var(--good-ink); }
-.pstats-mark.close { color: var(--manila-ink); }
-.pstats-mark.missed { color: var(--graphite-ink); }
+/* The latest answers as small coloured dots, each still carrying its mark (✓ ~ ✗), so colour is never the only sign. */
+.pstats-marks { display: inline-flex; gap: 4px; font-family: var(--font-body); font-size: 12px; font-weight: 700; }
+.pstats-mark { display: inline-grid; place-items: center; width: 22px; height: 22px; border-radius: 50%; }
+.pstats-mark.right { color: var(--good-ink); background: var(--good-soft); }
+.pstats-mark.close { color: var(--manila-ink); background: var(--manila-soft); }
+.pstats-mark.missed { color: var(--danger-ink); background: var(--danger-soft); }
 .pstats-topic-link.btn { min-width: 7em; min-height: 36px; padding: 4px 10px; font-size: 15px; font-weight: 700; text-align: left; color: var(--hue-ink); border-left: 4px solid var(--hue); }
 .pstats-topic-link.btn:hover { background: var(--hue-soft); }
 /* A topic's name opens its own page, so it ends in an arrow, like a link to somewhere. A no-break space glues the arrow
@@ -1296,6 +1329,9 @@ details summary { cursor: pointer; font-weight: 600; min-height: 32px; font-size
 .pstats-trail .pstats-back { min-height: 40px; padding: 6px 14px; font-weight: 600; }
 .pstats-trail-sep { color: var(--ink-soft); font-weight: 700; }
 .pstats-trail-here { font-weight: 700; color: var(--info-ink); overflow-wrap: anywhere; }
+/* On a subtopic's page the trail names its broad topic, which opens that page (subtopics, 2026-11-20). */
+.pstats-trail .pstats-trail-parent { min-height: 40px; padding: 6px 12px; font-weight: 600; color: var(--hue-ink); border-left: 4px solid var(--hue); }
+.pstats-subtopics .pstats-typed { margin-top: 4px; }
 .pstats-topic-page > .pstats-time-row { margin-bottom: 34px; } /* room for the folder's tab above the header */
 .pstats-topic-page > .pstats-sample, .pstats-topic-page > .pstats-dev { margin-bottom: 14px; }
 
@@ -1436,6 +1472,8 @@ details summary { cursor: pointer; font-weight: 600; min-height: 32px; font-size
   .pstats-stack .pstats-move-cell { grid-column: 1 / -1; min-width: 0; }
   .pstats-stack .pstats-move-cell::before { display: none; } /* the menu's own "Move to…" says it */
   .pstats-stack select.pstats-move { max-width: none; width: 100%; }
+  .pstats-stack .pstats-level-cell.is-empty { display: none; } /* on a phone card, only the levels it was answered at */
+  .pstats-ideas td { align-items: flex-start; } /* badges keep their own width on a phone card, under their label */
 }
 
 /* ---------- broader categories ---------- */
@@ -1459,10 +1497,7 @@ details summary { cursor: pointer; font-weight: 600; min-height: 32px; font-size
 .pstats-category-figure { font-family: var(--font-mono); font-size: 14px; color: var(--ink); white-space: nowrap; }
 .pstats-category-figure .pstats-percent { display: inline-block; min-width: 3.2em; }
 .pstats-category > .pstats-category-ideas { width: auto; margin: 0 12px 10px; }
-.pstats-group-ask { display: flex; flex-wrap: wrap; align-items: center; gap: 4px 12px; margin: 6px 0 4px 16px; }
-.pstats-group-ask .btn { min-height: 36px; padding: 4px 12px; font-size: 14px; }
-.pstats-group-ask p { margin: 0; font-size: 13px; color: var(--ink-soft); }
-.pstats-group-ask .error { flex-basis: 100%; }
+.pstats-group-note { margin: 6px 0 4px 16px; font-size: 13px; color: var(--ink-soft); }
 /* Changing categories (step B): a quiet Move to menu per idea, Rename under the ideas, a name box in place, and a line
    under the heading saying what the last change did. Quieter than the numbers, in the section's own hue. */
 .pstats-category-status { min-height: 1.4em; margin: 4px 0 0; font-size: 14px; font-weight: 600; color: var(--hue-ink); }
@@ -1484,7 +1519,7 @@ select.pstats-move:hover, select.pstats-move:focus { color: var(--ink); border-c
   .pstats-category-figure { display: flex; flex-direction: column; }
   .pstats-category-figure::before { content: attr(data-label); font-family: var(--font-body); font-size: 12px; font-weight: 600; color: var(--ink-soft); }
   .pstats-category-figure .pstats-split { display: none; }
-  .pstats-group-ask { margin-left: 0; }
+  .pstats-group-note { margin-left: 0; }
 }
 /* Under a topic's short label in Your stats: the wording typed in the form, small, so it can still be recognised. */
 .pstats-typed { display: block; margin: 2px 0 0 8px; font-size: 13px; font-weight: 400; color: var(--ink-soft); overflow-wrap: break-word; }

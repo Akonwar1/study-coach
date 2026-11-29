@@ -2,7 +2,7 @@
 // they are doing in a class, subject area, topic, question type, level or idea, over a chosen time range. Every number
 // is a count or a percentage of a count, never a score made up from weights, so it can be checked against what the
 // student did (their ask, 2026-11-15: "quantifiable and real data ... easy, reliable, and intuitive"). No AI request.
-import { PRACTICE_DIFFICULTIES, PRACTICE_KINDS } from "./practice.js";
+import { isQuestionLevel, PRACTICE_KINDS, QUESTION_LEVELS } from "./practice.js";
 import { broadKeyOf, broadNameOf, categoryFor, ideaCategories, subjectName, topicKey, topicLabelOf, topicWordings } from "./question-bank.js";
 import { SUBJECT_QUESTION } from "./questions.js";
 
@@ -14,7 +14,6 @@ const tidy = (text) => String(text ?? "").replace(/\s+/g, " ").trim();
 const startOfDay = (time) => { const day = new Date(time); day.setHours(0, 0, 0, 0); return day.getTime(); };
 /** Whole-number % of `part` in `whole`, or null when there is nothing to divide by (so no percentage is made up). */
 const percentOf = (part, whole) => (whole === 0 ? null : Math.round((100 * part) / whole));
-const isLevel = (id) => PRACTICE_DIFFICULTIES.some((level) => level.id === id);
 export const UNGROUPED = "Not grouped yet";
 /** A category's key: its topic and its name, since two topics can use the same name. Ungrouped ideas have the name "". */
 export const categoryKeyOf = (topic, name) => `${topic}\n${squash(name)}`;
@@ -39,7 +38,7 @@ function flatRows(bank) {
     return entry.questions.flatMap((kept) => kept.results.map((result) => ({
       outcome: result.outcome,
       at: result.at,
-      level: isLevel(result.level) ? result.level : null,
+      level: isQuestionLevel(result.level) ? result.level : null, // the question's own level; never "A mix" (2c-1+++)
       kind: kept.question.kind,
       concept: tidy(kept.question.concept) || "Other questions",
       category: categoryFor(entry, kept.question, known),
@@ -56,10 +55,10 @@ function flatRows(bank) {
   });
 }
 
-/** Whether a row fits the class, subject area, topic and category chosen ("" for any). */
-const fits = (row, { course = "", subject = "", topic = "", category = "" }) =>
+/** Whether a row fits the class, subject area, topic, category and level chosen ("" for any). */
+const fits = (row, { course = "", subject = "", topic = "", category = "", level = "" }) =>
   (!course || squash(row.course) === squash(course)) && (!subject || row.subject === subject) && (!topic || row.topicKey === topic || row.groupKey === topic)
-  && (!category || categoryKey(row) === category);
+  && (!category || categoryKey(row) === category) && (!level || row.level === level);
 
 /** Right, close and missed counts, how many in all, and % right out of all of them. */
 function countsOf(rows) {
@@ -87,12 +86,13 @@ function groupBy(rows, keyOf) {
 }
 
 /**
- * The numbers for `filters` ({ course, subject, topic, category, days }; "" or null for any, days 7, 30 or null for all time):
+ * The numbers for `filters` ({ course, subject, topic, category, level, days }; "" or null for any, days 7, 30 or null for all time):
  *   totals  { answered, right, close, missed, percentRight, toReview, questions, days, firstAt }
  *   byKind  one row per question type answered, in the form's order
- *   byLevel one row per level answered, then "Level not recorded" for older answers
+ *   byLevel one row per level answered, then "Level not known" for any answer without one
  *   categories one row per broader category within a topic, weakest first and "Not grouped yet" last, each with its ideas
- *   ideas   one row per idea (a concept within a topic), with its category and its latest answers newest first
+ *   ideas   one row per idea (a concept within a topic), with its category, its latest answers newest first, and its
+ *           counts at each level answered (`levels`, in level order)
  *   topics  one row per topic (a subtopic, where it shares a broad topic), most recently practised first
  *   groups  the topics table: one row per broad topic with two or more subtopics answered (key "group:…", numbers
  *           combined, its subtopics' rows in `subtopics`, latest first), and each other topic's own row (no subtopics)
@@ -112,14 +112,12 @@ export function practiceStats(bank, filters, now = Date.now()) {
   };
   const byKind = PRACTICE_KINDS.map((kind) => ({ id: kind.id, label: kind.label, ...countsOf(rows.filter((row) => row.kind === kind.id)) }))
     .filter((row) => row.answered > 0);
-  const byLevel = [...PRACTICE_DIFFICULTIES, { id: null, label: "Level not recorded" }]
-    .map((level) => ({ id: level.id, label: level.label, ...countsOf(rows.filter((row) => row.level === level.id)) }))
-    .filter((row) => row.answered > 0);
+  const byLevel = levelRows(rows, [...QUESTION_LEVELS, { id: null, label: "Level not known", short: "Level not known" }]);
   const ideas = groupBy(rows, (row) => `${row.topicKey}\n${squash(row.concept)}`).map(([, group]) => {
     const newest = [...group].sort((a, b) => b.at - a.at);
     return {
       concept: group[0].concept, topic: group[0].topic, typed: group[0].typed, course: group[0].course, topicKey: group[0].topicKey, category: group[0].category || UNGROUPED,
-      ...countsOf(group), last: newest.slice(0, LAST_SHOWN).map((row) => row.outcome), lastAt: newest[0].at,
+      ...countsOf(group), last: newest.slice(0, LAST_SHOWN).map((row) => row.outcome), lastAt: newest[0].at, levels: levelRows(group, QUESTION_LEVELS),
     };
   });
   const topics = groupBy(rows, (row) => row.topicKey).map(([key, group]) => ({
@@ -152,6 +150,12 @@ export function practiceStats(bank, filters, now = Date.now()) {
   return { totals, byKind, byLevel, categories, ideas, topics, groups };
 }
 
+/** One row per level in `levels` with answers among `rows`: { id, label, short, answered, right, close, missed, percentRight }. */
+function levelRows(rows, levels) {
+  return levels.map((level) => ({ id: level.id, label: level.label, short: level.short, ...countsOf(rows.filter((row) => row.level === level.id)) }))
+    .filter((row) => row.answered > 0);
+}
+
 // How the ideas table can be sorted: the menu's choices and how each orders two ideas.
 export const IDEA_SORTS = [
   { id: "lowest", label: "Lowest % right", compare: (a, b) => a.percentRight - b.percentRight || b.answered - a.answered },
@@ -174,8 +178,9 @@ export function searchIdeas(ideas, text) {
 }
 
 /**
- * What the filter menus offer: only classes, subject areas, topics and categories with answers. Topics follow the
- * class and subject area chosen, and categories the topic too, so a menu never offers one that would show nothing.
+ * What the filter menus offer: only classes, subject areas, topics, categories and levels with answers. Topics follow
+ * the class and subject area chosen, categories the topic too, and levels all of those, so a menu never offers one
+ * that would show nothing.
  */
 export function filterOptions(bank, filters) {
   const rows = answerRows(bank);
@@ -187,7 +192,9 @@ export function filterOptions(bank, filters) {
     .map((row) => [row.rowKey, { key: row.rowKey, label: row.rowKey === row.groupKey ? row.group : row.topic, course: row.course }]));
   const categories = new Map(rows.filter((row) => fits(row, { course: filters.course, subject: filters.subject, topic: filters.topic }))
     .map((row) => [categoryKey(row), { key: categoryKey(row), label: row.category || UNGROUPED, grouped: Boolean(row.category), topic: row.topic }]));
+  const levelsIn = new Set(rows.filter((row) => fits(row, { course: filters.course, subject: filters.subject, topic: filters.topic, category: filters.category })).map((row) => row.level));
   return {
+    levels: QUESTION_LEVELS.filter((level) => levelsIn.has(level.id)).map(({ id, label }) => ({ id, label })),
     courses: [...courses.values()].sort((a, b) => a.localeCompare(b)),
     subjects,
     topics: [...topics.values()].sort((a, b) => a.label.localeCompare(b.label) || a.course.localeCompare(b.course)),

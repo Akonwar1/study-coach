@@ -17,6 +17,7 @@
   --manila-ink: #e0a94c;
   --danger: #e8837a;
   --danger-soft: #341c1a;
+  --danger-ink: #f0a39b;
   --good: #72d39b;
   --good-soft: #17301f;
   --good-ink: #72d39b;
@@ -56,6 +57,7 @@
   --manila-ink: #7a4f0f;
   --danger: #b8433a;
   --danger-soft: #fbeae8;
+  --danger-ink: #93342b;
   --good: #23744a;
   --good-soft: #e1f2e8;
   --good-ink: #1a5c39;
@@ -1057,7 +1059,8 @@ details summary { cursor: pointer; font-weight: 600; min-height: 32px; font-size
 .practice-error .btn { min-height: 36px; padding: 4px 14px; font-size: 14px; background: var(--surface); }
 /* The adjust bar: the folded form once a set exists, in the tab's teal, so the set can be steered without leaving it. */
 .practice-adjust { display: flex; flex-direction: column; gap: 10px; padding: 12px 14px 14px; background: var(--hue-soft); border-left: 4px solid var(--hue); border-radius: 0 6px 6px 0; }
-.practice-adjust-summary { margin: 0; color: var(--hue-ink); overflow-wrap: anywhere; }
+/* Class, subject area and topic at the top of the bar, laid out like the form's own row (2026-11-29). */
+.practice-adjust-about { gap: 10px 12px; padding-bottom: 10px; border-bottom: 1px solid color-mix(in srgb, var(--hue) 30%, transparent); }
 .practice-adjust-controls { display: flex; flex-direction: column; gap: 8px; }
 .practice-adjust-row { display: grid; grid-template-columns: 76px 1fr; align-items: center; gap: 8px; }
 .practice-adjust-label { font-size: 14px; font-weight: 600; color: var(--hue-ink); }
@@ -1080,7 +1083,7 @@ details summary { cursor: pointer; font-weight: 600; min-height: 32px; font-size
 }
 /* With a set on screen, the form opens as "More settings" under the bar; the bar already holds these parts. */
 .practice-form.as-settings { margin-top: 10px; }
-.practice-form.as-settings :is(.practice-kinds, .practice-size, .practice-field:has(#practice-focus), button[type="submit"]) { display: none; }
+.practice-form.as-settings :is(.practice-about, .practice-kinds:not(.practice-fit), .practice-size, .practice-field:has(#practice-focus), button[type="submit"]) { display: none; }
 /* The first question of an added group says how it was asked for. */
 .practice-batch-note { margin: 0; align-self: flex-start; font-size: 13px; font-style: italic; color: var(--ink-soft); }
 /* Tools on a question's top line: small buttons styled like the app's others (filled, dark text, a raised edge), each
@@ -1111,6 +1114,35 @@ details summary { cursor: pointer; font-weight: 600; min-height: 32px; font-size
 @media (max-width: 560px) { .practice-q-head { grid-template-columns: minmax(0, 1fr); } }
 .practice-concept { margin: 0; padding: 3px 10px 3px 9px; font-size: 15px; font-weight: 700; line-height: 1.35; color: var(--hue-ink); background: var(--hue-soft); border-left: 3px solid var(--hue); border-radius: 0 4px 4px 0; overflow-wrap: anywhere; }
 .practice-q-label { margin: 0; font-size: 14px; color: var(--ink-soft); }
+/* The question's own level (2c-1+++): an outlined pill in the level hue on its own line under the number and kind, so it
+   reads as a tag without competing with the filled idea tab above it. */
+.practice-q-level { display: inline-flex; align-items: center; gap: 4px; margin: 0; padding: 1px 8px 1px 6px; font-size: 13px; font-weight: 600; color: var(--hue-ink); border: 1px solid var(--hue); border-radius: 999px; white-space: nowrap; }
+.practice-q-level .why-icon { display: inline-flex; width: auto; height: auto; border: 0; background: none; color: inherit; }
+.practice-q-level svg { width: 13px; height: 13px; flex: none; }
+/* "Back for review" (2c-2): a question brought back from the bank. Filled rather than outlined, so it reads apart from the level tag beside it. */
+.practice-q-review { display: inline-flex; align-items: center; gap: 4px; margin: 0; padding: 2px 9px 2px 7px; font-size: 13px; font-weight: 600; color: var(--hue-ink); background: var(--hue-soft); border-radius: 999px; white-space: nowrap; }
+.practice-q-review .why-icon { display: inline-flex; width: auto; height: auto; border: 0; background: none; color: inherit; }
+.practice-q-review svg { width: 13px; height: 13px; flex: none; }
+/* Worth revisiting (2c-2 part B): other topics with ideas to look at again. Quiet on purpose: a thin outline, no fill
+   colour, small type, so it reads as a suggestion and never as a to-do list. */
+.practice-revisit { margin: 16px 0; padding: 10px 14px 12px; border: 1px solid var(--line); border-radius: 6px; }
+.practice-revisit[hidden] { display: none; }
+.practice-revisit-title { display: flex; align-items: center; gap: 6px; margin: 0 0 6px; font-size: 14px; font-weight: 600; color: var(--hue-ink); }
+.practice-revisit-title .why-icon { display: inline-flex; width: auto; height: auto; border: 0; background: none; color: inherit; }
+.practice-revisit-title svg { width: 16px; height: 16px; flex: none; }
+.practice-revisit ul { margin: 0; padding: 0; list-style: none; display: flex; flex-direction: column; }
+.practice-revisit li { display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: 4px 12px; padding: 6px 0; }
+.practice-revisit li + li { border-top: 1px solid var(--line); }
+.practice-revisit-what { flex: 1 1 16em; margin: 0; font-size: 14px; line-height: 1.45; color: var(--ink-soft); overflow-wrap: anywhere; }
+.practice-revisit-what strong { color: var(--ink); font-weight: 600; }
+.practice-revisit .btn { min-height: 32px; padding: 2px 12px; font-size: 13px; }
+/* The one quiet line saying how a set was fitted to the student's weak spots: small, no box, quieter than the questions. */
+.practice-fit-note { display: flex; flex-wrap: wrap; align-items: center; gap: 4px 8px; margin: 12px 0 0; font-size: 14px; line-height: 1.45; color: var(--ink-soft); }
+.practice-fit-note[hidden] { display: none; }
+.practice-fit-note > span:not(.why-icon) { flex: 1 1 18em; }
+.practice-fit-note .why-icon { display: inline-flex; width: auto; height: auto; border: 0; background: none; color: var(--hue-ink); }
+.practice-fit-note svg { width: 16px; height: 16px; flex: none; }
+.practice-fit-note .practice-fit-change { min-height: 32px; padding: 2px 12px; font-size: 13px; }
 .practice-reveal-label { margin: 0; font-size: 14px; font-weight: 600; color: var(--hue-ink); }
 /* The question itself, in the reading serif at a calm weight, with lines kept to a comfortable length. */
 .practice-prompt { max-width: 38em; font-family: var(--font-display); font-size: 19px; font-weight: 400; line-height: 1.55; color: var(--ink); }
@@ -1223,7 +1255,7 @@ details summary { cursor: pointer; font-weight: 600; min-height: 32px; font-size
 .pstats-time-label { font-size: 13px; font-weight: 600; color: var(--hue-ink); }
 .pstats-time { display: flex; flex-wrap: wrap; gap: 6px; }
 .pstats-filters .btn, .pstats-none .btn, .pstats-ideas-body > .btn { min-height: 36px; padding: 4px 12px; font-size: 14px; }
-.pstats-time .btn[aria-pressed="true"] { color: var(--hue-ink); background: var(--hue-soft); border-color: var(--hue); box-shadow: inset 0 0 0 1px var(--hue); }
+:is(.pstats-time, .pstats-idea-view) .btn[aria-pressed="true"] { color: var(--hue-ink); background: var(--hue-soft); border-color: var(--hue); box-shadow: inset 0 0 0 1px var(--hue); }
 .pstats-time-row > .btn { margin-left: auto; }
 .pstats-showing { margin: 12px 0; color: var(--ink); overflow-wrap: anywhere; }
 .pstats-none { display: flex; flex-wrap: wrap; align-items: center; gap: 10px 14px; padding: 14px; background: var(--surface-2); border: 1px dashed var(--line); border-radius: 6px; }
@@ -1254,9 +1286,12 @@ details summary { cursor: pointer; font-weight: 600; min-height: 32px; font-size
 .pstats-section { position: relative; margin-bottom: 16px; padding: 16px 14px 14px; background: var(--surface-2); border: 1px solid var(--line); border-radius: 4px; box-shadow: var(--shadow-card); }
 .pstats-section::before { content: ""; position: absolute; inset: 0 0 auto 0; height: 4px; background: linear-gradient(90deg, var(--accent), var(--manila)); border-radius: 4px 4px 0 0; }
 .pstats-pair { display: grid; grid-template-columns: repeat(auto-fit, minmax(min(100%, 380px), 1fr)); gap: 0 14px; }
-.pstats-idea-tools { display: grid; grid-template-columns: minmax(0, 2fr) minmax(0, 1fr); gap: 10px 14px; margin: 10px 0 8px; }
+.pstats-idea-tools { display: grid; grid-template-columns: minmax(0, 2fr) minmax(0, 1fr) auto; gap: 10px 14px; margin: 10px 0 8px; }
 .pstats-tool { display: flex; flex-direction: column; gap: 4px; }
-.pstats-tool label { font-size: 13px; font-weight: 600; color: var(--hue-ink); }
+.pstats-tool :is(label, .pstats-tool-label) { font-size: 13px; font-weight: 600; color: var(--hue-ink); }
+/* Summary or By level for the ideas table: two buttons chosen like the time range. */
+.pstats-idea-view { display: flex; gap: 6px; }
+.pstats-idea-view .btn { min-height: 44px; white-space: nowrap; }
 .pstats-tool input, .pstats-tool select { min-height: 44px; padding: 8px 10px; font: inherit; border: 1px solid var(--line); border-radius: 6px; background: var(--surface); color: var(--ink); }
 
 /* Tables: numbers in the code font so columns line up; on a phone each row stacks into a small card. */
@@ -1271,6 +1306,27 @@ details summary { cursor: pointer; font-weight: 600; min-height: 32px; font-size
 .pstats-table thead th { white-space: nowrap; }
 .pstats-table .pstats-topic-cell { min-width: 9em; font-family: inherit; white-space: normal; overflow-wrap: break-word; }
 .pstats-course { color: var(--ink-soft); }
+/* The ideas table (2026-11-29, "a dull wall of text"): each row leads with the idea's name, its category, topic and class
+   on a quiet line beneath; % right and each level are badges coloured by how they are going (the ring's bands); rows
+   alternate in shade so the eye can follow one across. */
+.pstats-ideas tbody tr:nth-child(even) { background: color-mix(in srgb, var(--hue-soft) 45%, transparent); }
+.pstats-ideas :is(th, td) { padding-top: 10px; padding-bottom: 10px; }
+.pstats-ideas :is(th, td):first-child { padding-left: 10px; }
+.pstats-idea-concept { display: block; font-size: 16px; font-weight: 700; color: var(--ink); }
+.pstats-idea-where { display: block; margin-top: 2px; font-size: 13px; font-weight: 400; color: var(--ink-soft); }
+.pstats-badge { display: inline-block; min-width: 3.4em; padding: 2px 8px; font-family: var(--font-body); font-size: 14px; font-weight: 700; text-align: center; border-radius: 999px; font-variant-numeric: tabular-nums; }
+.pstats-badge[data-band="good"] { color: var(--good-ink); background: var(--good-soft); }
+.pstats-badge[data-band="middle"] { color: var(--manila-ink); background: var(--manila-soft); }
+.pstats-badge[data-band="low"] { color: var(--danger-ink); background: var(--danger-soft); }
+.pstats-badge[data-band="none"] { color: var(--ink-soft); background: var(--graphite-soft); }
+.pstats-right-cell { display: flex; align-items: center; gap: 8px; }
+.pstats-of { font-family: var(--font-body); font-size: 13px; color: var(--ink-soft); }
+.pstats-table .pstats-when-cell { font-family: var(--font-body); color: var(--ink-soft); }
+.pstats-level-cell .pstats-badge { min-width: 3em; font-size: 13px; }
+/* Each level's scores sit centred under its heading, in three columns of the same width, so no score drifts to the side
+   of the level it belongs to (the student, 2026-11-29). */
+.pstats-ideas :is(.pstats-level-head, .pstats-level-cell) { width: 7.5em; padding-left: 4px; padding-right: 4px; text-align: center; white-space: normal; }
+.pstats-level-cell.is-empty { color: var(--ink-soft); }
 .pstats-percent { font-weight: 600; color: var(--hue-ink); }
 .pstats-percent-cell { min-width: 110px; }
 .pstats-percent-cell .pstats-percent { display: inline-block; min-width: 3.2em; }
@@ -1278,10 +1334,12 @@ details summary { cursor: pointer; font-weight: 600; min-height: 32px; font-size
 .pstats-split-right { background: var(--good); }
 .pstats-split-close { background: var(--manila); }
 .pstats-split-missed { background: var(--graphite); }
-.pstats-marks { display: inline-flex; gap: 4px; font-weight: 700; }
-.pstats-mark.right { color: var(--good-ink); }
-.pstats-mark.close { color: var(--manila-ink); }
-.pstats-mark.missed { color: var(--graphite-ink); }
+/* The latest answers as small coloured dots, each still carrying its mark (✓ ~ ✗), so colour is never the only sign. */
+.pstats-marks { display: inline-flex; gap: 4px; font-family: var(--font-body); font-size: 12px; font-weight: 700; }
+.pstats-mark { display: inline-grid; place-items: center; width: 22px; height: 22px; border-radius: 50%; }
+.pstats-mark.right { color: var(--good-ink); background: var(--good-soft); }
+.pstats-mark.close { color: var(--manila-ink); background: var(--manila-soft); }
+.pstats-mark.missed { color: var(--danger-ink); background: var(--danger-soft); }
 .pstats-topic-link.btn { min-width: 7em; min-height: 36px; padding: 4px 10px; font-size: 15px; font-weight: 700; text-align: left; color: var(--hue-ink); border-left: 4px solid var(--hue); }
 .pstats-topic-link.btn:hover { background: var(--hue-soft); }
 /* A topic's name opens its own page, so it ends in an arrow, like a link to somewhere. A no-break space glues the arrow
@@ -1439,6 +1497,8 @@ details summary { cursor: pointer; font-weight: 600; min-height: 32px; font-size
   .pstats-stack .pstats-move-cell { grid-column: 1 / -1; min-width: 0; }
   .pstats-stack .pstats-move-cell::before { display: none; } /* the menu's own "Move to…" says it */
   .pstats-stack select.pstats-move { max-width: none; width: 100%; }
+  .pstats-stack .pstats-level-cell.is-empty { display: none; } /* on a phone card, only the levels it was answered at */
+  .pstats-ideas td { align-items: flex-start; } /* badges keep their own width on a phone card, under their label */
 }
 
 /* ---------- broader categories ---------- */

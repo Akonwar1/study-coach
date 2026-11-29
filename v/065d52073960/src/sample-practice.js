@@ -10,7 +10,7 @@ const DAY = 86_400_000;
 const SAMPLE = "sample:";
 // Days ago on which "you" practised: most weeks a few times, more often lately, never the same pattern every week.
 const PRACTICE_DAYS = [0, 1, 2, 4, 5, 7, 9, 10, 13, 15, 17, 20, 22, 25, 28];
-const LEVELS = ["intro", "standard", "challenging", "mixed"];
+const LEVELS = ["intro", "standard", "challenging"]; // a question's own level; "A mix" is never one (2c-1+++)
 
 // Each topic: its class, typed wording, short label and subject area, then its ideas, each with its broader category, how often it tends to be
 // right (0 to 1) and two questions as [kind, prompt]. The HIST 277 topic matches the student's own set, so their real answers join it.

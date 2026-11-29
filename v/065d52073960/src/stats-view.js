@@ -15,7 +15,7 @@
 // Whenever sample answers are in, a notice at the top says so, so they are never taken for real ones.
 import { button, el } from "./dom.js";
 import { renderIcon } from "./icons.js";
-import { PRACTICE_LIMITS } from "./practice.js";
+import { isQuestionLevel, PRACTICE_LIMITS, QUESTION_LEVELS } from "./practice.js";
 import { categoryKeyOf, filterOptions, IDEA_SORTS, practiceStats, progressOverTime, searchIdeas, sortIdeas, strongestAndWeakest, workOnNext } from "./practice-stats.js";
 import { CATEGORY_NAME_LIMIT, moveIdea, renameBroadTopic, renameCategory, renameTopic, topicCategories, whenLabel } from "./question-bank.js";
 import { playEntrance } from "./motion.js";
@@ -32,7 +32,9 @@ export function devToolsOn(address) {
 
 const TIME_RANGES = [{ days: 7, label: "Last 7 days" }, { days: 30, label: "Last 30 days" }, { days: null, label: "All time" }];
 // `page` is the topic whose own page is open (its key), "" for the main page; the other filters belong to the main page.
-export const DEFAULT_STATS_FILTERS = { course: "", subject: "", topic: "", category: "", days: null, sort: "lowest", page: "" };
+// `level` is a question level (2c-1+++), so the numbers can be narrowed to the questions at one level.
+// `ideaView` is which columns the ideas table shows: "summary", or "levels" for right out of answered at each level.
+export const DEFAULT_STATS_FILTERS = { course: "", subject: "", topic: "", category: "", level: "", days: null, sort: "lowest", ideaView: "summary", page: "" };
 // Ideas shown before "Show all", so a long history does not make the page endless.
 const IDEAS_SHOWN = 25;
 const MARKS = { right: "✓", close: "~", missed: "✗" };
@@ -43,6 +45,8 @@ export function cleanStatsFilters(saved) {
   const filters = { ...DEFAULT_STATS_FILTERS };
   if (!saved || typeof saved !== "object") return filters;
   for (const key of ["course", "subject", "topic", "category", "page"]) if (typeof saved[key] === "string") filters[key] = saved[key];
+  if (isQuestionLevel(saved.level)) filters.level = saved.level;
+  if (saved.ideaView === "levels") filters.ideaView = "levels";
   if (saved.days === 7 || saved.days === 30) filters.days = saved.days;
   if (IDEA_SORTS.some((sort) => sort.id === saved.sort)) filters.sort = saved.sort;
   return filters;
@@ -59,6 +63,16 @@ function splitBar({ answered, right, close, missed }) {
   const part = (count, kind) => el("span", { className: `pstats-split-${kind}`, attrs: { style: `flex-grow: ${count}` } });
   return el("span", { className: "pstats-split", attrs: { "aria-hidden": "true" } }, answered === 0 ? [] : [part(right, "right"), part(close, "close"), part(missed, "missed")]);
 }
+
+/** An idea's latest answers, newest first, as small coloured dots each with its mark, read out in words. */
+const latestMarks = (idea) => el("span", { className: "pstats-marks", attrs: { role: "img", "aria-label": `Latest answers, newest first: ${idea.last.map((outcome) => OUTCOME_WORDS[outcome]).join(", ")}` } },
+  idea.last.map((outcome) => el("span", { className: `pstats-mark ${outcome}`, text: MARKS[outcome] })));
+
+/** How a % right is going, for its colour: "good" from 70%, "middle" from 40%, "low" below, "none" with no answers. */
+const bandOf = (percentRight) => (percentRight === null ? "none" : percentRight >= 70 ? "good" : percentRight >= 40 ? "middle" : "low");
+
+/** `text` in a small badge coloured by how `percentRight` is going (the topic page's ring uses the same bands). */
+const badge = (percentRight, text) => el("span", { className: "pstats-badge", text, attrs: { "data-band": bandOf(percentRight) } });
 
 /** The table for accuracy by question type or by level. */
 function accuracyTable(className, firstHeading, rows) {
@@ -96,8 +110,8 @@ export function createStatsView({ getBank, filters, onChange, onBankChange, onTo
     onChange();
     draw();
   };
-  const clearButton = () => button("Clear filters", { onClick: () => change({ course: "", subject: "", topic: "", category: "", days: null }) });
-  const filtered = () => Boolean(filters.course || filters.subject || filters.topic || filters.category || filters.days);
+  const clearButton = () => button("Clear filters", { onClick: () => change({ course: "", subject: "", topic: "", category: "", level: "", days: null }) });
+  const filtered = () => Boolean(filters.course || filters.subject || filters.topic || filters.category || filters.level || filters.days);
   // Changing categories (step B, no AI request): the rows left open (by key, kept across redraws), the row being renamed
   // and its error, the idea getting a new category ({ key, idea }) and its error, what the last change did, and a field
   // to focus once drawn.
@@ -141,7 +155,7 @@ export function createStatsView({ getBank, filters, onChange, onBankChange, onTo
         // 2026-11-19): adding clears the filters, so the sample is in view, and says so.
         const hidden = adding && filtered();
         if (hidden) {
-          Object.assign(filters, { course: "", subject: "", topic: "", category: "", days: null });
+          Object.assign(filters, { course: "", subject: "", topic: "", category: "", level: "", days: null });
           onChange();
         }
         devMessage = adding
@@ -178,6 +192,7 @@ export function createStatsView({ getBank, filters, onChange, onBankChange, onTo
         menu("pstats-subject", "subject", "Subject area", [{ value: "", label: "All subject areas" }, ...options.subjects.map((subject) => ({ value: subject.id, label: subject.label }))], filters.subject, (subject) => change({ subject, topic: "", category: "" })),
         menu("pstats-topic", "material", "Topic", [{ value: "", label: "All topics" }, ...options.topics.map((topic) => ({ value: topic.key, label: topicLabel(topic) }))], filters.topic, (topic) => change({ topic, category: "" })),
         menu("pstats-category", "task", "Category", [{ value: "", label: "All categories" }, ...options.categories.map((category) => ({ value: category.key, label: filters.topic ? category.label : `${category.label} (${category.topic})` }))], filters.category, (category) => change({ category })),
+        menu("pstats-level", "level", "Level", [{ value: "", label: "All levels" }, ...options.levels.map((level) => ({ value: level.id, label: level.label }))], filters.level, (level) => change({ level })),
       ]),
       timeRow(filtered() ? [clearButton()] : []),
     ]);
@@ -201,7 +216,8 @@ export function createStatsView({ getBank, filters, onChange, onBankChange, onTo
     const topic = filterOptions(bank, filters).topics.find((option) => option.key === filters.topic);
     const subject = filterOptions(bank, filters).subjects.find((option) => option.id === filters.subject);
     const category = filterOptions(bank, filters).categories.find((option) => option.key === filters.category);
-    const parts = [filters.course, subject?.label, topic?.label, category?.label].filter(Boolean);
+    const level = filterOptions(bank, filters).levels.find((option) => option.id === filters.level);
+    const parts = [filters.course, subject?.label, topic?.label, category?.label, level?.label].filter(Boolean);
     const time = TIME_RANGES.find((range) => range.days === filters.days).label.toLowerCase();
     return el("p", { className: "pstats-showing" }, [el("strong", { text: "Showing: " }), `${parts.length ? parts.join(" · ") : "every class and topic"}, ${time}`]);
   }
@@ -227,29 +243,57 @@ export function createStatsView({ getBank, filters, onChange, onBankChange, onTo
     ]);
   }
 
+  // The ideas table's columns in each view. The student found the table "almost like a dull wall of text" (2026-11-29),
+  // so the category, topic and class sit on one quiet line under the idea's name, and % right is a coloured badge with
+  // "4 of 6" under it in place of a separate Answered column. By level swaps latest and last practised for a column
+  // per level, so the table keeps its width (three more columns did not fit).
+  const IDEA_COLUMNS = {
+    summary: ["Right", "Latest", "Last practised"],
+    levels: ["Right", ...QUESTION_LEVELS.map((level) => level.short)],
+  };
+  const ideaView = () => (filters.ideaView === "levels" ? "levels" : "summary");
+
   function ideaRow(idea) {
-    const marks = idea.last.map((outcome) => el("span", { className: `pstats-mark ${outcome}`, text: MARKS[outcome] }));
+    const where = [idea.category, idea.topic || "No topic given", idea.course].filter(Boolean).join(" · ");
+    const cells = {
+      Right: () => cell("Right", [badge(idea.percentRight, percentText(idea.percentRight)), el("span", { className: "pstats-of", text: `${idea.right} of ${idea.answered}` })], "pstats-right-cell"),
+      Latest: () => cell("Latest", [latestMarks(idea)]),
+      "Last practised": () => cell("Last practised", [whenLabel(idea.lastAt)], "pstats-when-cell"),
+      ...Object.fromEntries(QUESTION_LEVELS.map((level) => [level.short, () => levelCell(idea, level)])),
+    };
     return el("tr", {}, [
-      el("th", { className: "pstats-idea-name", text: idea.concept, attrs: { scope: "row", "data-label": "Idea" } }),
-      cell("Category", [idea.category], "pstats-topic-cell"),
-      cell("Topic", [el("span", {}, [idea.topic || "No topic given", ...(idea.course ? [el("span", { className: "pstats-course", text: ` · ${idea.course}` })] : [])])], "pstats-topic-cell"),
-      cell("Answered", [String(idea.answered)]),
-      cell("% right", [el("span", { className: "pstats-percent", text: percentText(idea.percentRight) })]),
-      cell("Latest", [el("span", { className: "pstats-marks", attrs: { role: "img", "aria-label": `Latest answers, newest first: ${idea.last.map((outcome) => OUTCOME_WORDS[outcome]).join(", ")}` } }, marks)]),
-      cell("Last practised", [whenLabel(idea.lastAt)]),
+      el("th", { className: "pstats-idea-name", attrs: { scope: "row", "data-label": "Idea" } }, [
+        el("span", { className: "pstats-idea-concept", text: idea.concept }),
+        el("span", { className: "pstats-idea-where", text: where }),
+      ]),
+      ...IDEA_COLUMNS[ideaView()].map((column) => cells[column]()),
     ]);
+  }
+
+  /**
+   * An idea's answers at one level: "1/2" is 1 right of 2 answered, in a small badge coloured like % right; "—" none.
+   * The student found tags under each idea "a large clump of bright words" (2026-11-29), so these line up in columns.
+   */
+  function levelCell(idea, level) {
+    const counts = idea.levels.find((row) => row.id === level.id);
+    const words = counts ? `${level.label}: ${counts.right} of ${counts.answered} right` : `No answers at ${level.label}`;
+    const shown = counts ? badge(counts.percentRight, `${counts.right}/${counts.answered}`) : el("span", { text: "—" });
+    shown.setAttribute("aria-label", words);
+    shown.setAttribute("title", words);
+    return cell(level.short, [shown], counts ? "pstats-level-cell" : "pstats-level-cell is-empty");
   }
 
   /** The ideas table on its own, so typing in the search box redraws only this and keeps the cursor. */
   function drawIdeas(ideas) {
     const found = sortIdeas(searchIdeas(ideas, search), filters.sort);
     const shown = showAllIdeas ? found : found.slice(0, IDEAS_SHOWN);
-    const headings = ["Idea", "Category", "Topic", "Answered", "% right", "Latest", "Last practised"];
+    const headings = ["Idea", ...IDEA_COLUMNS[ideaView()]];
     ideasBody.replaceChildren(
       el("p", { className: "pstats-count", attrs: { "aria-live": "polite" }, text: search ? `${found.length} of ${ideas.length} ideas match “${search.trim()}”` : `${ideas.length} ${ideas.length === 1 ? "idea" : "ideas"}` }),
       ...(found.length === 0 ? [el("p", { className: "pstats-empty", text: "No idea, topic or class matches that search." })] : [
         el("div", { className: "pstats-table-wrap" }, [el("table", { className: "pstats-table pstats-stack pstats-ideas" }, [
-          el("thead", {}, [el("tr", {}, headings.map((text) => el("th", { text, attrs: { scope: "col" } })))]),
+          // A level's heading is centred over its scores, so each score clearly belongs to its level (the student, 2026-11-29).
+          el("thead", {}, [el("tr", {}, headings.map((text) => el("th", { text, className: QUESTION_LEVELS.some((level) => level.short === text) ? "pstats-level-head" : "", attrs: { scope: "col" } })))]),
           el("tbody", {}, shown.map(ideaRow)),
         ])]),
       ]),
@@ -365,7 +409,7 @@ export function createStatsView({ getBank, filters, onChange, onBankChange, onTo
           el("th", { text: idea.concept, attrs: { scope: "row" } }),
           cell("Answered", [String(idea.answered)]),
           cell("% right", [el("span", { className: "pstats-percent", text: percentText(idea.percentRight) })]),
-          cell("Latest", [el("span", { className: "pstats-marks", attrs: { role: "img", "aria-label": `Latest answers, newest first: ${idea.last.map((outcome) => OUTCOME_WORDS[outcome]).join(", ")}` } }, idea.last.map((outcome) => el("span", { className: `pstats-mark ${outcome}`, text: MARKS[outcome] })))]),
+          cell("Latest", [latestMarks(idea)]),
           cell("Move to", [moveMenu(category, idea, others, `${index}-${ideaIndex}`)], "pstats-move-cell"),
         ]))),
       ]),
@@ -400,6 +444,12 @@ export function createStatsView({ getBank, filters, onChange, onBankChange, onTo
     const sort = el("select", { attrs: { id: "pstats-sort" } }, IDEA_SORTS.map((option) => el("option", { text: option.label, attrs: { value: option.id } })));
     sort.value = filters.sort;
     sort.addEventListener("change", () => { filters.sort = sort.value; onChange(); drawIdeas(ideas); });
+    // Summary or By level, chosen like the time range; the choice is kept with the sort.
+    const viewButtons = [["summary", "Summary"], ["levels", "By level"]].map(([id, label]) => {
+      const node = button(label, { onClick: () => { filters.ideaView = id; onChange(); viewButtons.forEach(([other, b]) => b.setAttribute("aria-pressed", String(other === id))); drawIdeas(ideas); } });
+      node.setAttribute("aria-pressed", String(ideaView() === id));
+      return [id, node];
+    });
     drawIdeas(ideas);
     return el("section", { className: "pstats-section", attrs: { "data-kind": "practice" } }, [
       el("h4", { text: "Ideas" }),
@@ -407,6 +457,10 @@ export function createStatsView({ getBank, filters, onChange, onBankChange, onTo
       el("div", { className: "pstats-idea-tools" }, [
         el("div", { className: "pstats-tool" }, [el("label", { text: "Find an idea", attrs: { for: "pstats-search" } }), searchBox]),
         el("div", { className: "pstats-tool" }, [el("label", { text: "Sort by", attrs: { for: "pstats-sort" } }), sort]),
+        el("div", { className: "pstats-tool" }, [
+          el("span", { className: "pstats-tool-label", text: "Show", attrs: { id: "pstats-idea-view-label" } }),
+          el("div", { className: "pstats-idea-view", attrs: { role: "group", "aria-labelledby": "pstats-idea-view-label" } }, viewButtons.map(([, node]) => node)),
+        ]),
       ]),
       ideasBody,
     ]);
@@ -578,7 +632,7 @@ export function createStatsView({ getBank, filters, onChange, onBankChange, onTo
         ]),
         el("section", { className: "pstats-section", attrs: { "data-kind": "level" } }, [
           el("h4", { text: "By level" }),
-          el("p", { className: "pstats-section-note", text: "% right at each level the questions were asked at." }),
+          el("p", { className: "pstats-section-note", text: "% right at each question's own level." }),
           accuracyTable("pstats-levels", "Level", numbers.byLevel),
         ]),
       ]),
@@ -600,7 +654,7 @@ export function createStatsView({ getBank, filters, onChange, onBankChange, onTo
       for (const [name, value] of Object.entries(attrs)) node.setAttribute(name, value);
       return node;
     };
-    const band = percentRight === null ? "none" : percentRight >= 70 ? "good" : percentRight >= 40 ? "middle" : "low";
+    const band = bandOf(percentRight);
     const node = svg("svg", {
       class: `pstats-ring ${band}`, viewBox: "0 0 42 42", role: "img",
       "aria-label": percentRight === null ? "No answers in this time range" : `${percentRight}% right: ${right} of ${answered} answers`,
@@ -734,8 +788,6 @@ export function createStatsView({ getBank, filters, onChange, onBankChange, onTo
   function nextSection(topic, numbers) {
     const ideas = workOnNext(numbers.ideas);
     const { toReview } = numbers.totals;
-    const marks = (idea) => el("span", { className: "pstats-marks", attrs: { role: "img", "aria-label": `Latest answers, newest first: ${idea.last.map((outcome) => OUTCOME_WORDS[outcome]).join(", ")}` } },
-      idea.last.map((outcome) => el("span", { className: `pstats-mark ${outcome}`, text: MARKS[outcome] })));
     const practise = button("Practise this topic", { primary: true, onClick: () => startPractice(topic, ideas) });
     return el("section", { className: "pstats-section pstats-next", attrs: { "data-kind": "horizon" } }, [
       el("h4", { text: "Work on next" }),
@@ -745,7 +797,7 @@ export function createStatsView({ getBank, filters, onChange, onBankChange, onTo
         : el("ul", { className: "pstats-next-list" }, ideas.map((idea) => el("li", {}, [
           el("span", { className: "pstats-next-name" }, [idea.concept, el("span", { className: "pstats-course", text: ` · ${idea.category}` })]),
           el("span", { className: "pstats-next-figure", text: `${idea.right} of ${idea.answered} right` }),
-          marks(idea),
+          latestMarks(idea),
         ]))),
       el("p", { className: "pstats-next-review", text: toReview === 0 ? "No questions on this topic are waiting for review." : `${toReview} ${toReview === 1 ? "question is" : "questions are"} waiting for review: your last answer was close or missed.` }),
       el("div", { className: "pstats-next-actions" }, [
@@ -859,6 +911,7 @@ export function createStatsView({ getBank, filters, onChange, onBankChange, onTo
     // A topic that no longer fits the class or subject area chosen is let go, so the menu and the numbers agree.
     if (filters.topic && !filterOptions(bank, filters).topics.some((topic) => topic.key === filters.topic)) filters.topic = "";
     if (filters.category && !filterOptions(bank, filters).categories.some((category) => category.key === filters.category)) filters.category = "";
+    if (filters.level && !filterOptions(bank, filters).levels.some((level) => level.id === filters.level)) filters.level = "";
     const numbers = practiceStats(bank, filters);
     const body = numbers.totals.answered === 0
       ? [el("div", { className: "pstats-none" }, [el("p", { text: "No answers match these filters." }), clearButton()])]

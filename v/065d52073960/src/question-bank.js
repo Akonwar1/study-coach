@@ -8,7 +8,8 @@
 //   { version: 2, topics: { [topicKey]: { course, topic, aliases, label, broad, subject, categories: { [idea]: category }, questions: [
 //       { key, question, addedAt, results: [{ outcome, at, attempt, level }] } ] } } }
 // `attempt` names one answer slot in one set, so changing a mark replaces that result instead of adding another.
-// `level` is the level the set was asked at (a PRACTICE_DIFFICULTIES id), missing for answers from before it was kept.
+// `level` is the question's own level (a QUESTION_LEVELS id: the AI marks each question, 2c-1+++), or null if unknown.
+// "A mix" is never a level: answers saved at it before 2026-11-29 were removed once (version 3, see cleanBank).
 // An idea's broader category comes from `categories` (set when older ideas are grouped; keyed by the idea's name in
 // lower case) or else from its questions' own `category`, written by the AI with them; "" means not grouped yet.
 // `label` is the topic's short name: written by the AI with the first set that had one ("Federal Indian policy"), or
@@ -27,6 +28,7 @@
 // class with the same broad name are subtopics of one broad topic: grouped in Your stats, never joined, each keeping
 // its own name, questions and categories. A topic with no broad name is its own broad topic, under its own name.
 // Every function that changes a bank changes it in place and returns it.
+import { isQuestionLevel } from "./practice.js";
 import { SUBJECT_QUESTION } from "./questions.js";
 import { shortTopicName } from "./topic-name.js";
 
@@ -57,7 +59,8 @@ export const questionKey = (prompt) => squash(prompt).replace(/[\s.?!:;,]+$/, ""
 export const topicKey = ({ course, topic }) => `${squash(course)}|${squash(topic)}`;
 
 // Version 2 (2026-11-15): answers from before levels were kept were cleared once, at the student's request (see cleanBank).
-const BANK_VERSION = 2;
+// Version 3 (2026-11-29): answers saved at "A mix" were cleared once, with questions and topics left with none.
+const BANK_VERSION = 3;
 export const emptyBank = () => ({ version: BANK_VERSION, topics: {} });
 
 /** The key of the topic `about` describes: its own key, or the key of the topic its wording was joined into. */
@@ -164,7 +167,7 @@ export function addQuestions(bank, about, questions, now = Date.now()) {
 export function recordResult(bank, about, question, outcome, { at = Date.now(), attempt = null, level = null } = {}) {
   if (!(outcome in SCORE)) return bank;
   const kept = keep(topicEntry(bank, about, true), question, at);
-  const result = { outcome, at, attempt, level: typeof level === "string" ? level : null };
+  const result = { outcome, at, attempt, level: isQuestionLevel(level) ? level : null };
   const same = attempt === null ? -1 : kept.results.findIndex((earlier) => earlier.attempt === attempt);
   if (same >= 0) kept.results[same] = result;
   else kept.results.push(result);
@@ -428,11 +431,14 @@ export function whenLabel(at, now = Date.now()) {
  * A bank read back from storage, with anything that does not fit the shape above dropped. A bank from before version 2
  * also loses the answers saved without a level, and any topic left with no answers: the student asked for those to be
  * removed (2026-11-15), because their level and category could not be known and they made Your stats look wrong.
+ * A bank from before version 3 loses the answers saved at "A mix", any question left with no answers by that, and any
+ * topic left with none: their real level cannot be known, and the student said to remove them (2026-11-29).
  */
 export function cleanBank(raw) {
   const bank = emptyBank();
   if (!raw || typeof raw !== "object" || !raw.topics || typeof raw.topics !== "object") return bank;
-  const clearOld = !(raw.version >= BANK_VERSION);
+  const clearOld = !(raw.version >= 2);
+  const clearMixed = !(raw.version >= 3);
   for (const entry of Object.values(raw.topics)) {
     if (!entry || typeof entry !== "object" || !Array.isArray(entry.questions)) continue;
     const about = { course: typeof entry.course === "string" ? entry.course : "", topic: typeof entry.topic === "string" ? entry.topic : "", subject: typeof entry.subject === "string" ? entry.subject : "" };
@@ -449,15 +455,17 @@ export function cleanBank(raw) {
     }
     for (const kept of entry.questions) {
       if (!kept || typeof kept.question?.prompt !== "string" || !kept.question.prompt.trim()) continue;
-      const results = (Array.isArray(kept.results) ? kept.results : [])
-        .filter((result) => result && result.outcome in SCORE && Number.isFinite(result.at) && !(clearOld && typeof result.level !== "string"))
-        .map(({ outcome, at, attempt, level }) => ({ outcome, at, attempt: typeof attempt === "string" ? attempt : null, level: typeof level === "string" ? level : null }))
+      const saved = (Array.isArray(kept.results) ? kept.results : [])
+        .filter((result) => result && result.outcome in SCORE && Number.isFinite(result.at) && !(clearOld && typeof result.level !== "string"));
+      const results = saved.filter((result) => !(clearMixed && result.level === "mixed"))
+        .map(({ outcome, at, attempt, level }) => ({ outcome, at, attempt: typeof attempt === "string" ? attempt : null, level: isQuestionLevel(level) ? level : null }))
         .slice(-KEEP_RESULTS);
+      if (saved.length > 0 && results.length === 0 && clearMixed) continue; // answered only at "A mix"
       const into = keep(clean, kept.question, Number.isFinite(kept.addedAt) ? kept.addedAt : 0);
       into.results.push(...results);
     }
   }
-  if (clearOld) {
+  if (clearOld || clearMixed) {
     for (const [key, entry] of Object.entries(bank.topics)) if (!entry.questions.some((kept) => kept.results.length > 0)) delete bank.topics[key];
   }
   return bank;

@@ -5,8 +5,8 @@
 // student marks it. Optional "Get AI feedback" sends every checked written answer still without feedback in one
 // request. The AI is used sparingly on purpose: the student's free allowance is small (PLAN.md, 2026-11-15).
 //
-// Once a set exists, the form folds into an adjust bar that stays above the questions (level, kinds, how many, a
-// focus, More settings opening the other fields in place), so the student can steer the set without starting over:
+// Once a set exists, the form folds into an adjust bar that stays above the questions (class, subject area and topic,
+// level, kinds, how many, a focus, More settings opening the notes and weak-spot switches in place), so the student can steer the set without starting over:
 // Add to this set appends new questions and keeps the answers so far; Start a new set replaces them. Either way the
 // AI is told which questions already exist, so it writes new ones (PLAN.md, 2026-11-15). Each question also offers
 // More like this, Easier and Harder (new questions placed right below it) and Swap (a new one in its place), one AI
@@ -20,6 +20,12 @@
 // of this tab, src/stats-view.js) shows every answer as plain numbers, filtered by class, subject area, topic and time,
 // as the student asked (2026-11-15). All of it is plain code, with no AI request.
 //
+// A set on a topic already practised is fitted to the student's weak spots with nothing to press (2c-2 part A,
+// src/weak-spots.js): questions to review come back from the bank, tagged "Back for review", the new questions asked
+// of the AI lean toward the weakest ideas, and one line above the set says what was done. Two switches in the form
+// ("Bring back questions to review", "Aim new questions at my weak ideas") turn each part off, and a typed focus or
+// pasted notes switch it off for that set; Easier, Harder, More like this and Swap are never fitted.
+//
 // The screen is built once and kept (see createPracticeScreen), so typed text survives switching tabs; parts redraw in
 // place. The form, the set and the answers so far are also saved in the browser, so a reload keeps them.
 import { button, el } from "./dom.js";
@@ -30,16 +36,18 @@ import {
 import { checkWrittenAnswer } from "./practice-check.js";
 import { requestFeedback, requestPracticeSet } from "./practice-client.js";
 import {
-  addQuestions, categoryFor, cleanBank, recordResult, setIdeaCategories, setTopicLabel, topicCategories, topicKey, topicLabelOf, topicStanding, ungroupedIdeas,
+  addQuestions, broadTopicNames, categoryFor, cleanBank, otherTopicNames, questionKey, recordResult, setBroadTopic, setIdeaCategories, setTopicLabel, topicCategories, topicEntryOf, topicKey, topicLabelOf, topicStanding, ungroupedIdeas,
 } from "./question-bank.js";
 import { SUBJECT_QUESTION } from "./questions.js";
 import { playEntrance } from "./motion.js";
 import { cleanStatsFilters, createStatsView } from "./stats-view.js";
 import { loadPracticeState, loadQuestionBank, savePracticeState, saveQuestionBank } from "./storage.js";
 import { shortTopicName } from "./topic-name.js";
+import { fitNote, fitSet } from "./weak-spots.js";
 
 const COUNTS = [3, 5, 8, 10];
-const DEFAULT_FORM = { course: "", subject: "", topic: "", material: "", focus: "", kinds: ["multiple-choice", "short-answer"], count: 5, difficulty: "mixed" };
+// `review` and `aim` are the two weak-spot switches, on unless the student turns them off (2c-2).
+const DEFAULT_FORM = { course: "", subject: "", topic: "", material: "", focus: "", kinds: ["multiple-choice", "short-answer"], count: 5, difficulty: "mixed", review: true, aim: true };
 const GRADES = [
   { id: "got", label: "Got it" },
   { id: "partly", label: "Partly" },
@@ -51,15 +59,15 @@ const isChoice = (question) => question.kind === "multiple-choice" || question.k
 // the text that was checked (so an edit can be spotted), the student's mark, and the AI's feedback with the text it
 // was about. Older saved progress lacks the last two; `?? ""` / `?? null` below treat that as "not yet". Once the
 // question is in the bank, its slot also holds `attempt` (names this answer, so a changed mark replaces its result)
-// `about` (the class, topic and subject it is filed under) and `level` (the level the set was asked at).
+// `about` (the class, topic and subject it is filed under) and `level` (the level the set was asked at). A question
+// brought back from the bank to review has `review: true` in its slot, so its card says why it is there.
 const blankProgress = (set) => set.questions.map(() => ({ picked: null, typed: "", revealed: false, checkedTyped: null, grade: null, feedback: null }));
 const kindLabel = (id) => PRACTICE_KINDS.find((kind) => kind.id === id).label;
 const difficultyLabel = (id) => PRACTICE_DIFFICULTIES.find((option) => option.id === id).label;
-// Shorter names for the levels in the adjust bar's chips, so the row fits on a phone.
-const LEVEL_CHIP_LABELS = { intro: "Getting started", standard: "Like homework", challenging: "Like a hard exam", mixed: "A mix" };
 // A set that has been added to can hold more questions, and more kinds, than its last request asked for, so a saved
-// set is checked against these looser limits.
-const SAVED_SET_LIMITS = { kinds: PRACTICE_KINDS.map((kind) => kind.id), count: PRACTICE_LIMITS.maxSet };
+// set is checked against these looser limits. Its questions keep the levels they were saved with, whatever level the
+// last request asked for, so it is checked as "A mix".
+const SAVED_SET_LIMITS = { kinds: PRACTICE_KINDS.map((kind) => kind.id), count: PRACTICE_LIMITS.maxSet, difficulty: "mixed" };
 
 const plural = (n, word) => `${n} ${n === 1 ? word : `${word}s`}`;
 const aboutOf = (request) => ({ course: request?.course ?? "", topic: request?.topic ?? "", subject: request?.subject ?? "" });
@@ -75,7 +83,7 @@ function restore(initialSubject) {
     standingOpen: saved?.standingOpen !== false,
     statsFilters: cleanStatsFilters(saved?.statsFilters),
   };
-  const fresh = { form: { ...DEFAULT_FORM, subject: initialSubject ?? "" }, set: null, progress: [], batches: [], lastRequest: null, formOpen: true, ...views };
+  const fresh = { form: { ...DEFAULT_FORM, subject: initialSubject ?? "" }, set: null, progress: [], batches: [], lastRequest: null, formOpen: true, fitNote: "", ...views };
   if (!saved || typeof saved !== "object") return fresh;
   const form = { ...fresh.form, ...(saved.form ?? {}) };
   const request = cleanPracticeRequest(saved.lastRequest ?? {});
@@ -86,7 +94,8 @@ function restore(initialSubject) {
     ? saved.batches.filter((batch) => Number.isInteger(batch?.from) && batch.from >= 0 && batch.from < size && typeof batch.label === "string")
     : [];
   // The settings start folded once there is a set; they open from the adjust bar.
-  return { form, set: checked.set, progress: saved.progress, batches, lastRequest: request.request, formOpen: false, ...views };
+  const fitLine = typeof saved.fitNote === "string" ? saved.fitNote : "";
+  return { form, set: checked.set, progress: saved.progress, batches, lastRequest: request.request, formOpen: false, fitNote: fitLine, ...views };
 }
 
 /**
@@ -106,7 +115,7 @@ export function createPracticeScreen({ initialSubject } = {}) {
   const busy = () => state.status === "loading" || state.feedbackLoading.length > 0 || state.changing !== null;
   // batches: where each added group of questions starts in the set ({ from, label }), so its first question can say how it was asked for.
   const save = () => savePracticeState({
-    form: state.form, set: state.set, progress: state.progress, batches: state.batches, lastRequest: state.lastRequest, formOpen: state.formOpen,
+    form: state.form, set: state.set, progress: state.progress, batches: state.batches, lastRequest: state.lastRequest, formOpen: state.formOpen, fitNote: state.fitNote,
     view: state.view, standingOpen: state.standingOpen, statsFilters: state.statsFilters,
   });
 
@@ -125,21 +134,28 @@ export function createPracticeScreen({ initialSubject } = {}) {
     const slot = state.progress[index];
     const result = outcome(question, slot);
     if (!result) return;
-    recordResult(state.bank, slot.about ?? aboutOf(state.lastRequest), question, result, { attempt: slot.attempt ?? null, level: slot.level ?? state.lastRequest?.difficulty ?? null }); // slots filed before levels were kept use the set's
+    // Each answer is saved at its question's own level (2c-1+++); questions saved before they had one use the set's.
+    const level = question.level || (slot.level ?? state.lastRequest?.difficulty ?? null);
+    recordResult(state.bank, slot.about ?? aboutOf(state.lastRequest), question, result, { attempt: slot.attempt ?? null, level });
     saveQuestionBank(state.bank);
   }
   const range = (from, count) => Array.from({ length: count }, (_, i) => from + i);
   /** Question `index`'s broader category, as the bank knows it (so ideas grouped later show it too); "" if none. */
   function shownCategory(index) {
     const question = state.set.questions[index];
-    const entry = state.bank.topics[topicKey(state.progress[index].about ?? aboutOf(state.lastRequest))];
+    const entry = topicEntryOf(state.bank, state.progress[index].about ?? aboutOf(state.lastRequest));
     return entry ? categoryFor(entry, question) : question.category ?? "";
   }
   /**
-   * What every question request carries about its topic from the bank: the categories in use (so the AI reuses them)
-   * and the older ideas with no category (sorted in that same request, so they never need a request of their own).
+   * What every question request carries about its topic from the bank: the categories in use (so the AI reuses them),
+   * the older ideas with no category (sorted in that same request, so they never need a request of their own), and the
+   * names of the class's other topics and broad topics (so the AI names this one like the matching one and the two
+   * join, or puts it under the broad topic it belongs to as a subtopic).
    */
-  const topicContext = (about) => ({ categories: topicCategories(state.bank, about), ungrouped: ungroupedIdeas(state.bank, about) });
+  const topicContext = (about) => ({
+    categories: topicCategories(state.bank, about), ungrouped: ungroupedIdeas(state.bank, about),
+    otherTopics: otherTopicNames(state.bank, about), broadTopics: broadTopicNames(state.bank, about),
+  });
   /**
    * Files the older ideas the AI sorted in a reply under their categories, then drops them from the set. An idea that
    * has a category by now (the student's, or one from this reply's own questions) keeps it.
@@ -184,6 +200,11 @@ export function createPracticeScreen({ initialSubject } = {}) {
     return node;
   };
 
+  const SUBJECT_CHOICES = [
+    { value: "", label: "Any, or not sure" },
+    ...SUBJECT_QUESTION.options.filter((option) => option.id !== "other").map((option) => ({ value: option.id, label: option.label })),
+  ];
+
   const material = el("textarea", { attrs: { id: "practice-material", rows: "5", placeholder: "Paste a study guide, lecture notes or a past exam. The questions will stick to it." } });
   material.value = state.form.material;
   const charCount = el("p", { className: "practice-count-chars", attrs: { "aria-live": "polite" } });
@@ -205,15 +226,23 @@ export function createPracticeScreen({ initialSubject } = {}) {
     return { kind, box };
   });
 
+  // The two weak-spot switches (2c-2): both on at first, each remembered in this browser with the rest of the form.
+  const fitBoxes = [
+    { key: "review", label: "Bring back questions to review", hint: "Questions you missed, and ones you got right a while ago" },
+    { key: "aim", label: "Aim new questions at my weak ideas", hint: "Ideas you get wrong most get more of the new questions" },
+  ].map((option) => {
+    const box = el("input", { attrs: { type: "checkbox", name: "practice-fit", value: option.key } });
+    box.checked = state.form[option.key] !== false;
+    box.addEventListener("change", () => { state.form[option.key] = box.checked; save(); });
+    return { ...option, box };
+  });
+
   const makeButton = el("button", { className: "btn primary", text: "Make questions", attrs: { type: "submit" } });
   const formError = el("p", { className: "error", attrs: { role: "alert" } });
   const form = el("form", { className: "practice-form", attrs: { novalidate: "" } }, [
-    el("div", { className: "practice-fields" }, [
+    el("div", { className: "practice-fields practice-about" }, [
       field("practice-course", "course", "Class", input("practice-course", "course", "e.g. CS 124", PRACTICE_LIMITS.course)),
-      field("practice-subject", "subject", "Subject area", select("practice-subject", "subject", [
-        { value: "", label: "Any, or not sure" },
-        ...SUBJECT_QUESTION.options.filter((option) => option.id !== "other").map((option) => ({ value: option.id, label: option.label })),
-      ])),
+      field("practice-subject", "subject", "Subject area", select("practice-subject", "subject", SUBJECT_CHOICES)),
       field("practice-topic", "material", "Topic", input("practice-topic", "topic", "e.g. recursion, the Krebs cycle, the French Revolution", PRACTICE_LIMITS.topic)),
     ]),
     field("practice-material", "notes", "Study guide or notes (optional)", material, [charCount]),
@@ -223,6 +252,13 @@ export function createPracticeScreen({ initialSubject } = {}) {
       ...kindBoxes.map(({ kind, box }) => el("label", { className: "practice-kind" }, [
         box,
         el("span", { className: "practice-kind-text" }, [el("span", { className: "option-label", text: kind.label }), el("span", { className: "option-hint", text: kind.hint })]),
+      ])),
+    ]),
+    el("fieldset", { className: "practice-kinds practice-fit", attrs: { "data-kind": "practice" } }, [
+      el("legend", {}, [renderIcon("review"), "Fit to how you’re doing"]),
+      ...fitBoxes.map(({ box, label, hint }) => el("label", { className: "practice-kind" }, [
+        box,
+        el("span", { className: "practice-kind-text" }, [el("span", { className: "option-label", text: label }), el("span", { className: "option-hint", text: hint })]),
       ])),
     ]),
     el("div", { className: "practice-fields practice-size" }, [
@@ -239,7 +275,8 @@ export function createPracticeScreen({ initialSubject } = {}) {
     const cleaned = cleanPracticeRequest({ ...state.form, ...topicContext(state.form) });
     state.formError = !cleaned.ok ? cleaned.error : state.form.kinds.length === 0 ? "Pick at least one kind of question." : "";
     if (state.formError) { drawStatus(); return; }
-    ask(cleaned.request, "new");
+    const { request, fit } = fitted(cleaned.request);
+    ask(request, "new", fit);
   });
   // The form's own fields that the adjust bar also shows, kept in step with it.
   const formFocus = form.querySelector("#practice-focus");
@@ -251,6 +288,7 @@ export function createPracticeScreen({ initialSubject } = {}) {
   kindBoxes.forEach(({ box }) => box.addEventListener("change", () => drawAdjust()));
   /** Puts the bar's choices into the form's fields, which are hidden while there is a set but used if it is cleared. */
   function syncForm() {
+    for (const [key, node] of Object.entries(adjustAbout)) node.value = state.form[key];
     kindBoxes.forEach(({ kind, box }) => { box.checked = state.form.kinds.includes(kind.id); });
     formCount.value = String(state.form.count);
     formDifficulty.value = state.form.difficulty;
@@ -270,12 +308,31 @@ export function createPracticeScreen({ initialSubject } = {}) {
   const adjustFocus = el("input", { attrs: { id: "practice-adjust-focus", type: "text", maxlength: String(PRACTICE_LIMITS.focus), autocomplete: "off", placeholder: "Optional: e.g. tail recursion, use Java, more like question 3" } });
   adjustFocus.value = state.form.focus;
   adjustFocus.addEventListener("input", () => { state.form.focus = adjustFocus.value; formFocus.value = adjustFocus.value; save(); });
-  const adjustSummary = el("p", { className: "practice-adjust-summary" });
+  // Class, subject area and topic sit in the bar itself, not behind More settings: the student found them "important
+  // and essential pieces of information" to reach right away (2026-11-29). They edit the same values as the form's own
+  // fields, which More settings no longer repeats, and the two are kept in step both ways.
+  const aboutText = (key, placeholder, maxLength) => el("input", { attrs: { id: `practice-adjust-${key}`, type: "text", placeholder, maxlength: String(maxLength), autocomplete: "off" } });
+  const adjustAbout = {
+    course: aboutText("course", "e.g. CS 124", PRACTICE_LIMITS.course),
+    subject: el("select", { attrs: { id: "practice-adjust-subject" } }, SUBJECT_CHOICES.map(({ value, label }) => el("option", { text: label, attrs: { value } }))),
+    topic: aboutText("topic", "e.g. recursion", PRACTICE_LIMITS.topic),
+  };
+  for (const [key, node] of Object.entries(adjustAbout)) {
+    const twin = form.querySelector(`#practice-${key}`);
+    node.value = state.form[key];
+    node.addEventListener(key === "subject" ? "change" : "input", () => { state.form[key] = node.value; twin.value = node.value; save(); });
+    twin.addEventListener(key === "subject" ? "change" : "input", () => { node.value = twin.value; });
+  }
+  const adjustAboutRow = el("div", { className: "practice-fields practice-adjust-about" }, [
+    field("practice-adjust-course", "course", "Class", adjustAbout.course),
+    field("practice-adjust-subject", "subject", "Subject area", adjustAbout.subject),
+    field("practice-adjust-topic", "material", "Topic", adjustAbout.topic),
+  ]);
   const adjustControls = el("div", { className: "practice-adjust-controls" });
   const adjustActions = el("div", { className: "practice-adjust-actions" });
   const adjustError = el("p", { className: "error", attrs: { role: "alert" } });
   const adjustBar = el("section", { className: "practice-adjust", attrs: { "aria-label": "Adjust your practice" } }, [
-    adjustSummary,
+    adjustAboutRow,
     adjustControls,
     el("div", { className: "practice-adjust-focus" }, [
       el("label", { className: "practice-adjust-label", text: "Focus on", attrs: { for: "practice-adjust-focus" } }),
@@ -303,11 +360,10 @@ export function createPracticeScreen({ initialSubject } = {}) {
     adjustBar.hidden = !state.set;
     if (!state.set) return;
     const loading = state.status === "loading";
-    adjustSummary.replaceChildren(el("strong", { text: "Practising: " }), describeRequest(state.form));
     adjustControls.replaceChildren(
       // Every level is a chip, chosen like kinds and how many; the student found Easier/Harder steppers confusing.
       adjustRow("Level", PRACTICE_DIFFICULTIES.map((option) =>
-        chip(LEVEL_CHIP_LABELS[option.id], state.form.difficulty === option.id, () => adjust({ difficulty: option.id }), { className: "practice-level-chip" }))),
+        chip(option.short, state.form.difficulty === option.id, () => adjust({ difficulty: option.id }), { className: "practice-level-chip" }))),
       adjustRow("Kinds", PRACTICE_KINDS.map((kind) => {
         const on = state.form.kinds.includes(kind.id);
         const onlyOne = on && state.form.kinds.length === 1; // at least one kind must stay chosen
@@ -328,13 +384,29 @@ export function createPracticeScreen({ initialSubject } = {}) {
     adjustError.hidden = !state.adjustError;
   }
 
+  /**
+   * Fits a cleaned request to the student's weak spots (src/weak-spots.js): the questions to bring back from the bank
+   * (checked again like any saved question), and the request for the rest, naming the weakest ideas and the brought-back
+   * questions as ones not to write again. `exclude` lists questions already in the set. Returns { request, fit }.
+   */
+  function fitted(request, exclude = []) {
+    const fit = fitSet(state.bank, { ...request, review: state.form.review, aim: state.form.aim }, Date.now(), { exclude });
+    const checked = fit.review.length > 0 ? validatePracticeSet({ questions: fit.review }, SAVED_SET_LIMITS) : { ok: false };
+    const review = checked.ok ? checked.set.questions : [];
+    const kept = { ...fit, review, missedBack: Math.min(fit.missedBack, review.length) };
+    const cleaned = cleanPracticeRequest({ ...request, count: request.count - review.length, weakIdeas: fit.weakIdeas, avoid: [...review.map((question) => question.prompt), ...request.avoid] });
+    return { request: cleaned.request, fit: kept };
+  }
+
   /** Sends the bar's settings: "add" appends to the set, "new" replaces it. Either way the AI is told what is there. */
   function askFromBar(mode) {
     const avoid = state.set.questions.map((question) => question.prompt).slice(-PRACTICE_LIMITS.avoidCount);
     const cleaned = cleanPracticeRequest({ ...state.form, avoid, ...topicContext(state.form) });
     state.adjustError = cleaned.ok ? "" : cleaned.error;
     if (!cleaned.ok) { drawAdjust(); return; }
-    ask(cleaned.request, mode);
+    // Adding never brings back a question already in the set; a new set may bring back any.
+    const { request, fit } = fitted(cleaned.request, mode === "add" ? state.set.questions.map((question) => question.prompt) : []);
+    ask(request, mode, fit);
   }
 
   // ---------- status and errors ----------
@@ -342,9 +414,21 @@ export function createPracticeScreen({ initialSubject } = {}) {
   const status = el("p", { className: "practice-status", attrs: { role: "status" } });
   const errorBox = el("div", { className: "practice-error", attrs: { role: "alert" } });
   const setArea = el("section", { className: "practice-set", attrs: { "aria-label": "Your practice questions" } });
-
-  function describeRequest(request) {
-    return [request.course, request.topic, request.material && "your notes"].filter(Boolean).join(" · ") || "your own choice of topic";
+  // One quiet line above the set saying how it was fitted to the student's weak spots, with a way to the switches.
+  const fitLine = el("p", { className: "practice-fit-note", attrs: { "data-kind": "practice" } });
+  function drawFitLine() {
+    fitLine.hidden = !state.set || !state.fitNote || state.status === "loading";
+    if (fitLine.hidden) return;
+    const change = button("Change", { onClick: () => {
+      state.formOpen = true;
+      save();
+      drawStatus();
+      const switches = form.querySelector(".practice-fit");
+      switches.scrollIntoView?.({ block: "center" });
+      switches.querySelector("input")?.focus({ preventScroll: true });
+    } });
+    change.classList.add("practice-fit-change");
+    fitLine.replaceChildren(renderIcon("review"), el("span", { text: state.fitNote }), change);
   }
 
   function drawStatus() {
@@ -359,9 +443,27 @@ export function createPracticeScreen({ initialSubject } = {}) {
     status.hidden = !status.textContent;
     errorBox.hidden = state.status !== "error";
     if (state.status === "error") {
-      errorBox.replaceChildren(el("p", { text: state.error }), button("Try again", { onClick: () => ask(state.attempted.request, state.attempted.mode) }));
+      errorBox.replaceChildren(el("p", { text: state.error }), button("Try again", { onClick: () => ask(state.attempted.request, state.attempted.mode, state.attempted.fit) }));
     }
     drawAdjust();
+    drawFitLine();
+  }
+
+  /**
+   * The AI's new questions with the brought-back ones mixed in, one of each in turn (a brought-back one first), and an
+   * answer slot for each, the brought-back ones marked. A new question with the wording of one brought back is
+   * dropped, so it does not show twice (the AI is told not to write them, but may).
+   */
+  function withReview(fresh, review) {
+    const taken = new Set(review.map((question) => questionKey(question.prompt)));
+    const queue = fresh.filter((question) => !taken.has(questionKey(question.prompt)));
+    const questions = [];
+    const progress = [];
+    for (let i = 0; i < Math.max(review.length, queue.length); i += 1) {
+      if (review[i]) { questions.push(review[i]); progress.push({ ...blankProgress({ questions: [null] })[0], review: true }); }
+      if (queue[i]) { questions.push(queue[i]); progress.push(blankProgress({ questions: [null] })[0]); }
+    }
+    return { questions, progress };
   }
 
   /** The note on the first question of an added group: how it was asked for. */
@@ -371,9 +473,9 @@ export function createPracticeScreen({ initialSubject } = {}) {
    * Asks for questions. `mode` "new" replaces the set (or makes the first one); "add" appends to it, keeping every
    * answer so far, and moves the keyboard to the first new question. A failure leaves the set as it was.
    */
-  async function ask(request, mode) {
+  async function ask(request, mode, fit = null) {
     if (busy()) return;
-    Object.assign(state, { status: "loading", attempted: { request, mode }, formError: "", adjustError: "", announce: "" });
+    Object.assign(state, { status: "loading", attempted: { request, mode, fit }, formError: "", adjustError: "", announce: "" });
     drawStatus();
     drawSet();
     const result = await requestPracticeSet(request);
@@ -384,19 +486,22 @@ export function createPracticeScreen({ initialSubject } = {}) {
       return;
     }
     const adding = mode === "add" && state.set;
+    const { questions: merged, progress: mergedProgress } = withReview(result.set.questions, fit?.review ?? []);
     if (adding) {
       const from = state.set.questions.length;
-      const added = result.set.questions.slice(0, PRACTICE_LIMITS.maxSet - from);
+      const added = merged.slice(0, PRACTICE_LIMITS.maxSet - from);
       state.set = { ...state.set, questions: [...state.set.questions, ...added] };
-      state.progress = [...state.progress, ...blankProgress({ questions: added })];
+      state.progress = [...state.progress, ...mergedProgress.slice(0, added.length)];
       state.batches = [...state.batches, { from, label: batchLabel(request) }];
       state.announce = `${added.length} ${added.length === 1 ? "question" : "questions"} added below.`;
       fileInBank(range(from, added.length), request);
     } else {
-      Object.assign(state, { set: result.set, progress: blankProgress(result.set), batches: [], formOpen: false, feedbackErrors: {}, changeErrors: {} });
-      fileInBank(range(0, result.set.questions.length), request);
+      Object.assign(state, { set: { ...result.set, questions: merged }, progress: mergedProgress, batches: [], formOpen: false, feedbackErrors: {}, changeErrors: {} });
+      fileInBank(range(0, merged.length), request);
     }
+    state.fitNote = fit ? fitNote(fit) : "";
     setTopicLabel(state.bank, aboutOf(request), result.set.topicLabel); // a short header for the topic in the stats
+    setBroadTopic(state.bank, aboutOf(request), result.set.broadTopic); // the broad topic it is a subtopic of
     fileGroups(request, result.set);
     saveQuestionBank(state.bank);
     Object.assign(state, { status: "ready", lastRequest: request });
@@ -700,6 +805,11 @@ export function createPracticeScreen({ initialSubject } = {}) {
           ...(shownCategory(index) ? [el("p", { className: "practice-category", text: shownCategory(index) })] : []),
           ...(question.concept ? [el("p", { className: "practice-concept", text: question.concept })] : []),
           el("p", { className: "practice-q-label", text: `Question ${index + 1} · ${kindLabel(question.kind)}` }),
+          // The question's own level, so in a mixed set the hard ones can be told apart (the student, 2026-11-29). Always
+          // on its own line, so where it sits does not depend on how wide the column is.
+          ...(question.level ? [el("p", { className: "practice-q-level", attrs: { "data-kind": "level" } }, [renderIcon("level"), difficultyLabel(question.level)])] : []),
+          // Brought back from the bank by the weak-spot fitting (2c-2), so the student knows why it is here again.
+          ...(progress.review ? [el("p", { className: "practice-q-review", attrs: { "data-kind": "practice" } }, [renderIcon("review"), "Back for review"])] : []),
         ]),
         renderChanges(question, index),
       ]),
@@ -841,7 +951,7 @@ export function createPracticeScreen({ initialSubject } = {}) {
       el("summary", {}, [
         renderIcon("level"),
         el("span", { className: "standing-title", text: "How you’re doing" }),
-        el("span", { className: "standing-on", text: [about.course, state.bank.topics[topicKey(about)] ? topicLabelOf(state.bank.topics[topicKey(about)]) : shortTopicName(about.topic)].filter(Boolean).join(" · ") || "your own topic" }),
+        el("span", { className: "standing-on", text: [about.course, topicEntryOf(state.bank, about) ? topicLabelOf(topicEntryOf(state.bank, about)) : shortTopicName(about.topic)].filter(Boolean).join(" · ") || "your own topic" }),
       ]),
       ...(ideas.length === 0
         ? [el("p", { className: "standing-empty", text: "Nothing answered on this topic yet. Answer a question and its idea shows up here, with how you’re doing on it." })]
@@ -865,7 +975,7 @@ export function createPracticeScreen({ initialSubject } = {}) {
   const heading = el("h2", { text: "Practice questions" });
   const intro = el("p", { className: "practice-intro", text: "Say what you’re studying and get practice questions to answer: for a class, a topic, or your own study guide." });
   const viewSwitch = el("div", { className: "practice-views", attrs: { role: "group", "aria-label": "Practice view" } });
-  const practiseArea = el("div", { className: "practice-practise" }, [adjustBar, form, status, errorBox, standingPanel, setArea]);
+  const practiseArea = el("div", { className: "practice-practise" }, [adjustBar, form, status, errorBox, fitLine, standingPanel, setArea]);
 
   /** Shows or hides the tab's heading, intro and view switch: a topic page has its own trail in their place. */
   function showHeading(shown) {
@@ -878,7 +988,8 @@ export function createPracticeScreen({ initialSubject } = {}) {
    */
   function practiseTopic(about, focus) {
     // Notes pasted for another topic would steer the questions away from this one, so they go; this topic's stay.
-    if (topicKey(about) !== topicKey(state.form)) {
+    const sameTopic = topicKey(about) === topicKey(state.form) || (topicEntryOf(state.bank, about) ?? false) === topicEntryOf(state.bank, state.form); // either wording of a joined topic
+    if (!sameTopic) {
       state.form.material = "";
       material.value = "";
       showCharCount();

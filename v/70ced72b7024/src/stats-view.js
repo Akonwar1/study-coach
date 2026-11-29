@@ -15,9 +15,9 @@
 // Whenever sample answers are in, a notice at the top says so, so they are never taken for real ones.
 import { button, el } from "./dom.js";
 import { renderIcon } from "./icons.js";
-import { PRACTICE_LIMITS } from "./practice.js";
+import { isQuestionLevel, PRACTICE_LIMITS, QUESTION_LEVELS } from "./practice.js";
 import { categoryKeyOf, filterOptions, IDEA_SORTS, practiceStats, progressOverTime, searchIdeas, sortIdeas, strongestAndWeakest, workOnNext } from "./practice-stats.js";
-import { CATEGORY_NAME_LIMIT, moveIdea, renameCategory, renameTopic, topicCategories, whenLabel } from "./question-bank.js";
+import { CATEGORY_NAME_LIMIT, moveIdea, renameBroadTopic, renameCategory, renameTopic, topicCategories, whenLabel } from "./question-bank.js";
 import { playEntrance } from "./motion.js";
 import { addSampleData, countSampleAnswers, removeSampleData } from "./sample-practice.js";
 
@@ -32,7 +32,9 @@ export function devToolsOn(address) {
 
 const TIME_RANGES = [{ days: 7, label: "Last 7 days" }, { days: 30, label: "Last 30 days" }, { days: null, label: "All time" }];
 // `page` is the topic whose own page is open (its key), "" for the main page; the other filters belong to the main page.
-export const DEFAULT_STATS_FILTERS = { course: "", subject: "", topic: "", category: "", days: null, sort: "lowest", page: "" };
+// `level` is a question level (2c-1+++), so the numbers can be narrowed to the questions at one level.
+// `ideaView` is which columns the ideas table shows: "summary", or "levels" for right out of answered at each level.
+export const DEFAULT_STATS_FILTERS = { course: "", subject: "", topic: "", category: "", level: "", days: null, sort: "lowest", ideaView: "summary", page: "" };
 // Ideas shown before "Show all", so a long history does not make the page endless.
 const IDEAS_SHOWN = 25;
 const MARKS = { right: "✓", close: "~", missed: "✗" };
@@ -43,6 +45,8 @@ export function cleanStatsFilters(saved) {
   const filters = { ...DEFAULT_STATS_FILTERS };
   if (!saved || typeof saved !== "object") return filters;
   for (const key of ["course", "subject", "topic", "category", "page"]) if (typeof saved[key] === "string") filters[key] = saved[key];
+  if (isQuestionLevel(saved.level)) filters.level = saved.level;
+  if (saved.ideaView === "levels") filters.ideaView = "levels";
   if (saved.days === 7 || saved.days === 30) filters.days = saved.days;
   if (IDEA_SORTS.some((sort) => sort.id === saved.sort)) filters.sort = saved.sort;
   return filters;
@@ -59,6 +63,16 @@ function splitBar({ answered, right, close, missed }) {
   const part = (count, kind) => el("span", { className: `pstats-split-${kind}`, attrs: { style: `flex-grow: ${count}` } });
   return el("span", { className: "pstats-split", attrs: { "aria-hidden": "true" } }, answered === 0 ? [] : [part(right, "right"), part(close, "close"), part(missed, "missed")]);
 }
+
+/** An idea's latest answers, newest first, as small coloured dots each with its mark, read out in words. */
+const latestMarks = (idea) => el("span", { className: "pstats-marks", attrs: { role: "img", "aria-label": `Latest answers, newest first: ${idea.last.map((outcome) => OUTCOME_WORDS[outcome]).join(", ")}` } },
+  idea.last.map((outcome) => el("span", { className: `pstats-mark ${outcome}`, text: MARKS[outcome] })));
+
+/** How a % right is going, for its colour: "good" from 70%, "middle" from 40%, "low" below, "none" with no answers. */
+const bandOf = (percentRight) => (percentRight === null ? "none" : percentRight >= 70 ? "good" : percentRight >= 40 ? "middle" : "low");
+
+/** `text` in a small badge coloured by how `percentRight` is going (the topic page's ring uses the same bands). */
+const badge = (percentRight, text) => el("span", { className: "pstats-badge", text, attrs: { "data-band": bandOf(percentRight) } });
 
 /** The table for accuracy by question type or by level. */
 function accuracyTable(className, firstHeading, rows) {
@@ -96,8 +110,8 @@ export function createStatsView({ getBank, filters, onChange, onBankChange, onTo
     onChange();
     draw();
   };
-  const clearButton = () => button("Clear filters", { onClick: () => change({ course: "", subject: "", topic: "", category: "", days: null }) });
-  const filtered = () => Boolean(filters.course || filters.subject || filters.topic || filters.category || filters.days);
+  const clearButton = () => button("Clear filters", { onClick: () => change({ course: "", subject: "", topic: "", category: "", level: "", days: null }) });
+  const filtered = () => Boolean(filters.course || filters.subject || filters.topic || filters.category || filters.level || filters.days);
   // Changing categories (step B, no AI request): the rows left open (by key, kept across redraws), the row being renamed
   // and its error, the idea getting a new category ({ key, idea }) and its error, what the last change did, and a field
   // to focus once drawn.
@@ -141,7 +155,7 @@ export function createStatsView({ getBank, filters, onChange, onBankChange, onTo
         // 2026-11-19): adding clears the filters, so the sample is in view, and says so.
         const hidden = adding && filtered();
         if (hidden) {
-          Object.assign(filters, { course: "", subject: "", topic: "", category: "", days: null });
+          Object.assign(filters, { course: "", subject: "", topic: "", category: "", level: "", days: null });
           onChange();
         }
         devMessage = adding
@@ -178,6 +192,7 @@ export function createStatsView({ getBank, filters, onChange, onBankChange, onTo
         menu("pstats-subject", "subject", "Subject area", [{ value: "", label: "All subject areas" }, ...options.subjects.map((subject) => ({ value: subject.id, label: subject.label }))], filters.subject, (subject) => change({ subject, topic: "", category: "" })),
         menu("pstats-topic", "material", "Topic", [{ value: "", label: "All topics" }, ...options.topics.map((topic) => ({ value: topic.key, label: topicLabel(topic) }))], filters.topic, (topic) => change({ topic, category: "" })),
         menu("pstats-category", "task", "Category", [{ value: "", label: "All categories" }, ...options.categories.map((category) => ({ value: category.key, label: filters.topic ? category.label : `${category.label} (${category.topic})` }))], filters.category, (category) => change({ category })),
+        menu("pstats-level", "level", "Level", [{ value: "", label: "All levels" }, ...options.levels.map((level) => ({ value: level.id, label: level.label }))], filters.level, (level) => change({ level })),
       ]),
       timeRow(filtered() ? [clearButton()] : []),
     ]);
@@ -201,7 +216,8 @@ export function createStatsView({ getBank, filters, onChange, onBankChange, onTo
     const topic = filterOptions(bank, filters).topics.find((option) => option.key === filters.topic);
     const subject = filterOptions(bank, filters).subjects.find((option) => option.id === filters.subject);
     const category = filterOptions(bank, filters).categories.find((option) => option.key === filters.category);
-    const parts = [filters.course, subject?.label, topic?.label, category?.label].filter(Boolean);
+    const level = filterOptions(bank, filters).levels.find((option) => option.id === filters.level);
+    const parts = [filters.course, subject?.label, topic?.label, category?.label, level?.label].filter(Boolean);
     const time = TIME_RANGES.find((range) => range.days === filters.days).label.toLowerCase();
     return el("p", { className: "pstats-showing" }, [el("strong", { text: "Showing: " }), `${parts.length ? parts.join(" · ") : "every class and topic"}, ${time}`]);
   }
@@ -227,29 +243,57 @@ export function createStatsView({ getBank, filters, onChange, onBankChange, onTo
     ]);
   }
 
+  // The ideas table's columns in each view. The student found the table "almost like a dull wall of text" (2026-11-29),
+  // so the category, topic and class sit on one quiet line under the idea's name, and % right is a coloured badge with
+  // "4 of 6" under it in place of a separate Answered column. By level swaps latest and last practised for a column
+  // per level, so the table keeps its width (three more columns did not fit).
+  const IDEA_COLUMNS = {
+    summary: ["Right", "Latest", "Last practised"],
+    levels: ["Right", ...QUESTION_LEVELS.map((level) => level.short)],
+  };
+  const ideaView = () => (filters.ideaView === "levels" ? "levels" : "summary");
+
   function ideaRow(idea) {
-    const marks = idea.last.map((outcome) => el("span", { className: `pstats-mark ${outcome}`, text: MARKS[outcome] }));
+    const where = [idea.category, idea.topic || "No topic given", idea.course].filter(Boolean).join(" · ");
+    const cells = {
+      Right: () => cell("Right", [badge(idea.percentRight, percentText(idea.percentRight)), el("span", { className: "pstats-of", text: `${idea.right} of ${idea.answered}` })], "pstats-right-cell"),
+      Latest: () => cell("Latest", [latestMarks(idea)]),
+      "Last practised": () => cell("Last practised", [whenLabel(idea.lastAt)], "pstats-when-cell"),
+      ...Object.fromEntries(QUESTION_LEVELS.map((level) => [level.short, () => levelCell(idea, level)])),
+    };
     return el("tr", {}, [
-      el("th", { className: "pstats-idea-name", text: idea.concept, attrs: { scope: "row", "data-label": "Idea" } }),
-      cell("Category", [idea.category], "pstats-topic-cell"),
-      cell("Topic", [el("span", {}, [idea.topic || "No topic given", ...(idea.course ? [el("span", { className: "pstats-course", text: ` · ${idea.course}` })] : [])])], "pstats-topic-cell"),
-      cell("Answered", [String(idea.answered)]),
-      cell("% right", [el("span", { className: "pstats-percent", text: percentText(idea.percentRight) })]),
-      cell("Latest", [el("span", { className: "pstats-marks", attrs: { role: "img", "aria-label": `Latest answers, newest first: ${idea.last.map((outcome) => OUTCOME_WORDS[outcome]).join(", ")}` } }, marks)]),
-      cell("Last practised", [whenLabel(idea.lastAt)]),
+      el("th", { className: "pstats-idea-name", attrs: { scope: "row", "data-label": "Idea" } }, [
+        el("span", { className: "pstats-idea-concept", text: idea.concept }),
+        el("span", { className: "pstats-idea-where", text: where }),
+      ]),
+      ...IDEA_COLUMNS[ideaView()].map((column) => cells[column]()),
     ]);
+  }
+
+  /**
+   * An idea's answers at one level: "1/2" is 1 right of 2 answered, in a small badge coloured like % right; "—" none.
+   * The student found tags under each idea "a large clump of bright words" (2026-11-29), so these line up in columns.
+   */
+  function levelCell(idea, level) {
+    const counts = idea.levels.find((row) => row.id === level.id);
+    const words = counts ? `${level.label}: ${counts.right} of ${counts.answered} right` : `No answers at ${level.label}`;
+    const shown = counts ? badge(counts.percentRight, `${counts.right}/${counts.answered}`) : el("span", { text: "—" });
+    shown.setAttribute("aria-label", words);
+    shown.setAttribute("title", words);
+    return cell(level.short, [shown], counts ? "pstats-level-cell" : "pstats-level-cell is-empty");
   }
 
   /** The ideas table on its own, so typing in the search box redraws only this and keeps the cursor. */
   function drawIdeas(ideas) {
     const found = sortIdeas(searchIdeas(ideas, search), filters.sort);
     const shown = showAllIdeas ? found : found.slice(0, IDEAS_SHOWN);
-    const headings = ["Idea", "Category", "Topic", "Answered", "% right", "Latest", "Last practised"];
+    const headings = ["Idea", ...IDEA_COLUMNS[ideaView()]];
     ideasBody.replaceChildren(
       el("p", { className: "pstats-count", attrs: { "aria-live": "polite" }, text: search ? `${found.length} of ${ideas.length} ideas match “${search.trim()}”` : `${ideas.length} ${ideas.length === 1 ? "idea" : "ideas"}` }),
       ...(found.length === 0 ? [el("p", { className: "pstats-empty", text: "No idea, topic or class matches that search." })] : [
         el("div", { className: "pstats-table-wrap" }, [el("table", { className: "pstats-table pstats-stack pstats-ideas" }, [
-          el("thead", {}, [el("tr", {}, headings.map((text) => el("th", { text, attrs: { scope: "col" } })))]),
+          // A level's heading is centred over its scores, so each score clearly belongs to its level (the student, 2026-11-29).
+          el("thead", {}, [el("tr", {}, headings.map((text) => el("th", { text, className: QUESTION_LEVELS.some((level) => level.short === text) ? "pstats-level-head" : "", attrs: { scope: "col" } })))]),
           el("tbody", {}, shown.map(ideaRow)),
         ])]),
       ]),
@@ -365,7 +409,7 @@ export function createStatsView({ getBank, filters, onChange, onBankChange, onTo
           el("th", { text: idea.concept, attrs: { scope: "row" } }),
           cell("Answered", [String(idea.answered)]),
           cell("% right", [el("span", { className: "pstats-percent", text: percentText(idea.percentRight) })]),
-          cell("Latest", [el("span", { className: "pstats-marks", attrs: { role: "img", "aria-label": `Latest answers, newest first: ${idea.last.map((outcome) => OUTCOME_WORDS[outcome]).join(", ")}` } }, idea.last.map((outcome) => el("span", { className: `pstats-mark ${outcome}`, text: MARKS[outcome] })))]),
+          cell("Latest", [latestMarks(idea)]),
           cell("Move to", [moveMenu(category, idea, others, `${index}-${ideaIndex}`)], "pstats-move-cell"),
         ]))),
       ]),
@@ -400,6 +444,12 @@ export function createStatsView({ getBank, filters, onChange, onBankChange, onTo
     const sort = el("select", { attrs: { id: "pstats-sort" } }, IDEA_SORTS.map((option) => el("option", { text: option.label, attrs: { value: option.id } })));
     sort.value = filters.sort;
     sort.addEventListener("change", () => { filters.sort = sort.value; onChange(); drawIdeas(ideas); });
+    // Summary or By level, chosen like the time range; the choice is kept with the sort.
+    const viewButtons = [["summary", "Summary"], ["levels", "By level"]].map(([id, label]) => {
+      const node = button(label, { onClick: () => { filters.ideaView = id; onChange(); viewButtons.forEach(([other, b]) => b.setAttribute("aria-pressed", String(other === id))); drawIdeas(ideas); } });
+      node.setAttribute("aria-pressed", String(ideaView() === id));
+      return [id, node];
+    });
     drawIdeas(ideas);
     return el("section", { className: "pstats-section", attrs: { "data-kind": "practice" } }, [
       el("h4", { text: "Ideas" }),
@@ -407,6 +457,10 @@ export function createStatsView({ getBank, filters, onChange, onBankChange, onTo
       el("div", { className: "pstats-idea-tools" }, [
         el("div", { className: "pstats-tool" }, [el("label", { text: "Find an idea", attrs: { for: "pstats-search" } }), searchBox]),
         el("div", { className: "pstats-tool" }, [el("label", { text: "Sort by", attrs: { for: "pstats-sort" } }), sort]),
+        el("div", { className: "pstats-tool" }, [
+          el("span", { className: "pstats-tool-label", text: "Show", attrs: { id: "pstats-idea-view-label" } }),
+          el("div", { className: "pstats-idea-view", attrs: { role: "group", "aria-labelledby": "pstats-idea-view-label" } }, viewButtons.map(([, node]) => node)),
+        ]),
       ]),
       ideasBody,
     ]);
@@ -424,9 +478,13 @@ export function createStatsView({ getBank, filters, onChange, onBankChange, onTo
           open.classList.add("pstats-topic-link");
           open.dataset.topic = topic.key;
           open.setAttribute("aria-label", `Open the page for ${topic.topic}`);
+          // The short label is the header; underneath, a broad topic names its subtopics, and a lone topic the wording
+          // typed in the form, so it can still be recognised.
+          const detail = topic.subtopics.length > 0
+            ? [el("span", { className: "pstats-typed pstats-subtopic-names", text: `Subtopics: ${topic.subtopics.map((sub) => sub.topic).join(" · ")}` })]
+            : topic.typed && topic.typed.toLowerCase() !== topic.topic.toLowerCase() ? [el("span", { className: "pstats-typed", text: topic.typed })] : [];
           return el("tr", {}, [
-            // The short label is the header; the wording typed in the form stays underneath, so it can still be recognised.
-            el("th", { attrs: { scope: "row", "data-label": "Topic" } }, [open, ...(topic.typed && topic.typed.toLowerCase() !== topic.topic.toLowerCase() ? [el("span", { className: "pstats-typed", text: topic.typed })] : [])]),
+            el("th", { attrs: { scope: "row", "data-label": "Topic" } }, [open, ...detail]),
             cell("Class", [topic.course || "—"]),
             cell("Answered", [String(topic.answered)]),
             cell("% right", [el("span", { className: "pstats-percent", text: percentText(topic.percentRight) }), splitBar(topic)], "pstats-percent-cell"),
@@ -452,10 +510,14 @@ export function createStatsView({ getBank, filters, onChange, onBankChange, onTo
     topicMessage = "";
   }
 
-  /** Saves the name typed for `topic` as the student's own, which no later AI name replaces, and says what changed. */
+  /**
+   * Saves the name typed for `topic` as the student's own, which no later AI name replaces, and says what changed. On
+   * a broad topic's page it renames the broad topic, for every subtopic in it.
+   */
   function saveTopicName(topic, typed) {
+    const broad = topic.key.startsWith("group:");
     const entry = getBank().topics[topic.key];
-    const result = renameTopic(getBank(), { course: entry.course, topic: entry.topic }, typed);
+    const result = broad ? renameBroadTopic(getBank(), topic.key, typed) : renameTopic(getBank(), { course: entry.course, topic: entry.topic }, typed);
     if (result.error) {
       topicRenameError = result.error;
       draw();
@@ -463,7 +525,18 @@ export function createStatsView({ getBank, filters, onChange, onBankChange, onTo
     }
     renamingTopic = false;
     topicRenameError = "";
-    topicMessage = result.from === result.name ? `Kept the name “${result.name}”.` : `Renamed “${result.from}” to “${result.name}”.`;
+    topicMessage = result.joined && broad
+      ? `“${result.from}” joined “${result.joined}”, which this class already had. Their subtopics are all here now, under “${result.name}”.`
+      : result.joined
+      ? `“${result.from}” joined “${result.joined}”, which this class already had. Their answers are all here now, under “${result.name}”.`
+      : result.from === result.name ? `Kept the name “${result.name}”.` : `Renamed “${result.from}” to “${result.name}”.`;
+    if (result.key !== topic.key) {
+      // The topic joined one made earlier, which keeps its own key, or a broad topic's key changed with its name: this
+      // page now shows it under the new key.
+      filters.page = result.key;
+      if (historyTopic() === topic.key) window.history.replaceState({ ...window.history.state, statsTopic: result.key }, "");
+      onChange();
+    }
     onBankChange();
     draw();
     topicHeading?.focus({ preventScroll: true });
@@ -514,9 +587,29 @@ export function createStatsView({ getBank, filters, onChange, onBankChange, onTo
     showTopic(key);
   }
 
+  // The broad topic whose page a subtopic's page was opened from, so stepping out goes back through history.
+  let openedFrom = "";
+
+  /** Opens a subtopic's page from its broad topic's page, as one more step in the browser's history. */
+  function openSubtopic(key) {
+    openedFrom = filters.page;
+    openTopic(key);
+  }
+
+  /** Back to the broad topic `parent` from one of its subtopics: a step back in history if it was opened from there. */
+  function openParent(parent) {
+    if (openedFrom === parent.key && historyTopic() === filters.page) window.history.back();
+    else {
+      window.history.replaceState({ ...window.history.state, statsTopic: parent.key }, "");
+      showTopic(parent.key);
+    }
+  }
+
   /** The page's own back button: a step back in the browser's history if the page is one, so the two never disagree. */
   function closeTopic() {
-    if (historyTopic() === filters.page) window.history.back(); // the popstate listener below shows the main page
+    const steps = openedFrom && historyTopic() === filters.page && filters.page !== openedFrom ? 2 : 1; // past the broad topic's page too
+    openedFrom = "";
+    if (historyTopic() === filters.page) window.history.go(-steps); // the popstate listener below shows the main page
     else showMain(null); // opened in an earlier visit and kept through a reload, with no step of its own
   }
 
@@ -539,7 +632,7 @@ export function createStatsView({ getBank, filters, onChange, onBankChange, onTo
         ]),
         el("section", { className: "pstats-section", attrs: { "data-kind": "level" } }, [
           el("h4", { text: "By level" }),
-          el("p", { className: "pstats-section-note", text: "% right at each level the questions were asked at." }),
+          el("p", { className: "pstats-section-note", text: "% right at each question's own level." }),
           accuracyTable("pstats-levels", "Level", numbers.byLevel),
         ]),
       ]),
@@ -561,7 +654,7 @@ export function createStatsView({ getBank, filters, onChange, onBankChange, onTo
       for (const [name, value] of Object.entries(attrs)) node.setAttribute(name, value);
       return node;
     };
-    const band = percentRight === null ? "none" : percentRight >= 70 ? "good" : percentRight >= 40 ? "middle" : "low";
+    const band = bandOf(percentRight);
     const node = svg("svg", {
       class: `pstats-ring ${band}`, viewBox: "0 0 42 42", role: "img",
       "aria-label": percentRight === null ? "No answers in this time range" : `${percentRight}% right: ${right} of ${answered} answers`,
@@ -630,17 +723,21 @@ export function createStatsView({ getBank, filters, onChange, onBankChange, onTo
   }
 
   /** The topic page's coloured header, like a folder with its tab: name, ring, numbers, trend and the weekly line. */
-  function hero(topic, numbers, progress) {
+  function hero(topic, numbers, progress, parent) {
     const { totals } = numbers;
-    const typed = topic.typed && topic.typed.toLowerCase() !== topic.topic.toLowerCase() ? topic.typed : "";
+    const subtopics = topic.subtopics?.length ?? 0;
+    // Each wording typed for the topic in its own quotes (a joined topic has several), unless the only one is its name.
+    const typed = topic.typed && topic.typed.toLowerCase() !== topic.topic.toLowerCase()
+      ? new Intl.ListFormat("en", { type: "conjunction" }).format(topic.wordings.map((wording) => `“${wording}”`)) : "";
     topicHeading = el("h3", { text: topic.topic, attrs: { tabindex: "-1" } });
     const number = (value, label) => el("div", { className: "pstats-hero-num" }, [el("p", { className: "pstats-hero-value", text: String(value) }), el("p", { className: "pstats-hero-label", text: label })]);
     const range = filters.days ? `Last ${filters.days} days` : `All time${totals.firstAt ? `, since ${dateText(totals.firstAt)}` : ""}`;
     return el("header", { className: "pstats-hero pstats-topic-head", attrs: { "data-kind": "material" } }, [
-      el("span", { className: "pstats-hero-tab", text: "Topic" }),
+      el("span", { className: "pstats-hero-tab", text: parent ? "Subtopic" : "Topic" }),
       el("span", { className: "pstats-hero-cards", attrs: { "aria-hidden": "true" } }, [el("span", { className: "pstats-hero-card one" }), el("span", { className: "pstats-hero-card two" })]),
       topicHeading,
-      el("p", { className: "pstats-hero-sub", text: [topic.course || "No class given", typed && `you typed “${typed}”`].filter(Boolean).join(" · ") }),
+      el("p", { className: "pstats-hero-sub", text: [topic.course || "No class given", parent && `Subtopic of ${parent.topic}`,
+        subtopics > 1 && `${subtopics} subtopics`, typed && `you typed ${typed}`].filter(Boolean).join(" · ") }),
       topicNameTools(topic),
       el("div", { className: "pstats-hero-row" }, [
         ring(totals),
@@ -691,8 +788,6 @@ export function createStatsView({ getBank, filters, onChange, onBankChange, onTo
   function nextSection(topic, numbers) {
     const ideas = workOnNext(numbers.ideas);
     const { toReview } = numbers.totals;
-    const marks = (idea) => el("span", { className: "pstats-marks", attrs: { role: "img", "aria-label": `Latest answers, newest first: ${idea.last.map((outcome) => OUTCOME_WORDS[outcome]).join(", ")}` } },
-      idea.last.map((outcome) => el("span", { className: `pstats-mark ${outcome}`, text: MARKS[outcome] })));
     const practise = button("Practise this topic", { primary: true, onClick: () => startPractice(topic, ideas) });
     return el("section", { className: "pstats-section pstats-next", attrs: { "data-kind": "horizon" } }, [
       el("h4", { text: "Work on next" }),
@@ -702,7 +797,7 @@ export function createStatsView({ getBank, filters, onChange, onBankChange, onTo
         : el("ul", { className: "pstats-next-list" }, ideas.map((idea) => el("li", {}, [
           el("span", { className: "pstats-next-name" }, [idea.concept, el("span", { className: "pstats-course", text: ` · ${idea.category}` })]),
           el("span", { className: "pstats-next-figure", text: `${idea.right} of ${idea.answered} right` }),
-          marks(idea),
+          latestMarks(idea),
         ]))),
       el("p", { className: "pstats-next-review", text: toReview === 0 ? "No questions on this topic are waiting for review." : `${toReview} ${toReview === 1 ? "question is" : "questions are"} waiting for review: your last answer was close or missed.` }),
       el("div", { className: "pstats-next-actions" }, [
@@ -714,7 +809,8 @@ export function createStatsView({ getBank, filters, onChange, onBankChange, onTo
 
   /** Leaves the topic page for the Practise form, filled in for `topic` and focused on `ideas`; no AI request. */
   function startPractice(topic, ideas) {
-    const entry = getBank().topics[topic.key];
+    // A broad topic is practised as a whole, under its own name; the AI files the new set under it.
+    const entry = getBank().topics[topic.key] ?? { course: topic.course, topic: topic.topic, subject: topic.subject };
     const names = ideas.map((idea) => idea.concept);
     const list = names.length > 1 ? `${names.slice(0, -1).join(", ")} and ${names.at(-1)}` : names[0];
     const focus = list ? `Focus on the ideas I find hardest: ${list}.`.slice(0, PRACTICE_LIMITS.focus) : "";
@@ -727,20 +823,55 @@ export function createStatsView({ getBank, filters, onChange, onBankChange, onTo
     onPractise({ course: entry.course, topic: entry.topic, subject: entry.subject }, focus);
   }
 
-  /** The page of one topic (`topic` from the all-time numbers): a trail, the time range, the header and its own numbers. */
-  function topicPage(bank, topic, top) {
+  /** A broad topic's subtopics, each opening a page of its own, with its numbers in the time range chosen. */
+  function subtopicsSection(group, numbers) {
+    const headings = ["Subtopic", "Answered", "% right", "Waiting for review", "Last practised"];
+    const inRange = new Map(numbers.topics.map((topic) => [topic.key, topic]));
+    return el("section", { className: "pstats-section pstats-subtopics-section", attrs: { "data-kind": "material" } }, [
+      el("h4", { text: "Subtopics" }),
+      el("p", { className: "pstats-section-note", text: `The parts of ${group.topic} you have practised, each under its own name. Open one for a page of its own numbers.` }),
+      el("div", { className: "pstats-table-wrap" }, [el("table", { className: "pstats-table pstats-stack pstats-subtopics" }, [
+        el("thead", {}, [el("tr", {}, headings.map((text) => el("th", { text, attrs: { scope: "col" } })))]),
+        el("tbody", {}, group.subtopics.map((sub) => {
+          const shown = inRange.get(sub.key) ?? { ...sub, answered: 0, right: 0, close: 0, missed: 0, percentRight: null };
+          const open = button(sub.topic, { onClick: () => openSubtopic(sub.key) });
+          open.classList.add("pstats-topic-link", "pstats-subtopic-link");
+          open.setAttribute("aria-label", `Open the page for ${sub.topic}`);
+          return el("tr", {}, [
+            el("th", { attrs: { scope: "row", "data-label": "Subtopic" } }, [open, el("span", { className: "pstats-typed", text: sub.typed })]),
+            cell("Answered", [String(shown.answered)]),
+            cell("% right", [el("span", { className: "pstats-percent", text: percentText(shown.percentRight) }), splitBar(shown)], "pstats-percent-cell"),
+            cell("Waiting for review", [String(sub.toReview)]),
+            cell("Last practised", [whenLabel(sub.lastAt)]),
+          ]);
+        })),
+      ])]),
+    ]);
+  }
+
+  /**
+   * The page of one topic (`topic` from the all-time numbers): a trail, the time range, the header and its own numbers.
+   * A broad topic's page also lists its subtopics; a subtopic's page (`parent`: its broad topic) names it in the trail.
+   */
+  function topicPage(bank, topic, top, parent) {
     const numbers = practiceStats(bank, { ...DEFAULT_STATS_FILTERS, course: topic.course, topic: topic.key, days: filters.days });
     const progress = progressOverTime(bank, { course: topic.course, topic: topic.key });
+    const sep = () => el("span", { className: "pstats-trail-sep", text: "›", attrs: { "aria-hidden": "true" } });
+    const parentLink = parent && button(parent.topic, { onClick: () => openParent(parent) });
+    parentLink?.classList.add("pstats-trail-parent");
     return el("div", { className: "pstats-topic-page" }, [
-      // The trail stands in for the Practice tab's heading and switch, so the page reads as Your stats › this topic.
+      // The trail stands in for the Practice tab's heading and switch, so the page reads as Your stats › this topic
+      // (› this subtopic).
       el("nav", { className: "pstats-trail", attrs: { "aria-label": "Where you are" } }, [
         backButton(),
-        el("span", { className: "pstats-trail-sep", text: "›", attrs: { "aria-hidden": "true" } }),
+        sep(),
+        ...(parent ? [parentLink, sep()] : []),
         el("span", { className: "pstats-trail-here", text: topic.topic, attrs: { "aria-current": "page" } }),
       ]),
       ...top,
       timeRow(),
-      hero(topic, numbers, progress),
+      hero(topic, numbers, progress, parent),
+      ...(topic.subtopics?.length > 0 ? [subtopicsSection(topic, numbers)] : []),
       ...(numbers.totals.answered === 0
         ? [el("div", { className: "pstats-none" }, [el("p", { text: "Nothing answered on this topic in this time range." }), button("All time", { onClick: () => change({ days: null }) })])]
         : [el("div", { className: "pstats-pair pstats-report" }, [areasSection(numbers), nextSection(topic, numbers)]), ...breakdown(numbers)]),
@@ -764,14 +895,15 @@ export function createStatsView({ getBank, filters, onChange, onBankChange, onTo
     const samples = countSampleAnswers(bank);
     const top = [...(devTools ? [devBox()] : []), ...(samples ? [sampleNotice(samples)] : [])];
     // A topic page whose topic is gone (its answers removed) gives way to the main page.
-    const pageTopic = filters.page && all.topics.find((topic) => topic.key === filters.page);
+    const pageTopic = filters.page && (all.groups.find((topic) => topic.key === filters.page) ?? all.topics.find((topic) => topic.key === filters.page));
+    const parent = pageTopic && all.groups.find((group) => group.subtopics.some((sub) => sub.key === pageTopic.key));
     if (filters.page && !pageTopic) {
       filters.page = "";
       onChange();
     }
     onTopicPage(Boolean(pageTopic));
     if (pageTopic) {
-      element.replaceChildren(topicPage(bank, pageTopic, top));
+      element.replaceChildren(topicPage(bank, pageTopic, top, parent));
       focusAfterDraw?.focus();
       focusAfterDraw = null;
       return;
@@ -779,10 +911,11 @@ export function createStatsView({ getBank, filters, onChange, onBankChange, onTo
     // A topic that no longer fits the class or subject area chosen is let go, so the menu and the numbers agree.
     if (filters.topic && !filterOptions(bank, filters).topics.some((topic) => topic.key === filters.topic)) filters.topic = "";
     if (filters.category && !filterOptions(bank, filters).categories.some((category) => category.key === filters.category)) filters.category = "";
+    if (filters.level && !filterOptions(bank, filters).levels.some((level) => level.id === filters.level)) filters.level = "";
     const numbers = practiceStats(bank, filters);
     const body = numbers.totals.answered === 0
       ? [el("div", { className: "pstats-none" }, [el("p", { text: "No answers match these filters." }), clearButton()])]
-      : [drawTiles(numbers.totals), ...breakdown(numbers), topicsSection(numbers.topics)];
+      : [drawTiles(numbers.totals), ...breakdown(numbers), topicsSection(numbers.groups)];
     element.replaceChildren(...heading, ...top, drawFilters(bank), showing(bank), ...body);
     focusAfterDraw?.focus();
     focusAfterDraw = null;

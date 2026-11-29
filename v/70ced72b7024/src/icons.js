@@ -17,6 +17,7 @@ const PATHS = {
   notes: '<path d="M6 3h9l4 4v14H6z"/><path d="M15 3v4h4M9 12h7M9 16h7"/>',
   count: '<path d="M9 4L7 20M17 4l-2 16M4 9h16M3 15h16"/>',
   level: '<path d="M5 20v-5M12 20V10M19 20V4"/>',
+  review: '<path d="M20 12a8 8 0 1 1-2.6-5.9"/><path d="M20 4v4.5h-4.5"/><path d="M9 12.5l2 2 4-4"/>',
   evidence: '<path d="M3.5 16a8.5 8.5 0 0 1 17 0"/><path d="M12 16l4.5-5.5"/><circle cx="12" cy="16" r="1.2"/><path d="M7 6.6l.9 1.4M3.9 11l1.5.7M17 6.6l-.9 1.4M20.1 11l-1.5.7"/>',
 };
 

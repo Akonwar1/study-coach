@@ -10,7 +10,11 @@
 //    scheduling to add pressure.
 // The student's own choices always win: a typed focus or pasted notes switch all of it off for that set, a chosen
 // level or kinds limit what comes back, and two switches (form.review, form.aim) turn each part off for good.
-import { questionKey, topicEntryOf, topicStanding } from "./question-bank.js";
+//
+// Part B, "Worth revisiting" (worthRevisiting): up to 3 other topics with questions ready to come back, or an idea
+// missed again after coming back (which step A aims new questions at), each named with the ideas worth another look.
+// Shown quietly on the Practice tab, with no dates, counts or schedule words, and nothing at all when none qualify.
+import { questionKey, topicEntryOf, topicLabelOf, topicStanding } from "./question-bank.js";
 
 /** Days before a question answered right comes back, by how many right answers in a row it has had (1, 2, 3, 4+). */
 export const REVIEW_DAYS = [1, 3, 7, 16];
@@ -67,6 +71,17 @@ function reviewPicks(entry, form, limit, exclude, now) {
 }
 
 /**
+ * The weakest ideas on the topic `about` names: up to 3 not yet Solid, weakest first, each
+ * { idea, right, answered, level }. Used to aim new questions (step A) and named in guided sessions (part C).
+ */
+export function weakIdeasOf(bank, about) {
+  return (topicStanding(bank, about)?.ideas ?? [])
+    .filter((idea) => idea.level.id !== "solid" && idea.concept !== "Other questions")
+    .slice(0, WEAK_IDEAS)
+    .map((idea) => ({ idea: idea.concept, right: idea.right, answered: idea.right + idea.close + idea.missed, level: idea.level.id }));
+}
+
+/**
  * How a set asked for with `form` ({ course, topic, focus, material, kinds, count, difficulty, review, aim }) should
  * be fitted to the student's weak spots. `exclude` lists questions already in the set. Returns
  * { review: [question], missedBack, weakIdeas: [{ idea, right, answered, level }], newCount, skipped }, where
@@ -78,10 +93,7 @@ export function fitSet(bank, form, now = Date.now(), { exclude = [] } = {}) {
   const entry = topicEntryOf(bank, form);
   if (!entry) return none;
   const picks = form.review === false ? [] : reviewPicks(entry, form, Math.floor(form.count / 2), exclude, now);
-  const weakIdeas = form.aim === false ? [] : (topicStanding(bank, form)?.ideas ?? [])
-    .filter((idea) => idea.level.id !== "solid" && idea.concept !== "Other questions")
-    .slice(0, WEAK_IDEAS)
-    .map((idea) => ({ idea: idea.concept, right: idea.right, answered: idea.right + idea.close + idea.missed, level: idea.level.id }));
+  const weakIdeas = form.aim === false ? [] : weakIdeasOf(bank, form);
   const skipped = String(form.focus ?? "").trim() ? "focus" : String(form.material ?? "").trim() ? "notes" : null;
   if (picks.length === 0 && weakIdeas.length === 0) return none;
   if (skipped) return { ...none, skipped };
@@ -95,7 +107,7 @@ export function fitSet(bank, form, now = Date.now(), { exclude = [] } = {}) {
 }
 
 /** "A, B and C" */
-const listOf = (items) => (items.length < 2 ? items.join("") : `${items.slice(0, -1).join(", ")} and ${items.at(-1)}`);
+export const listOf = (items) => (items.length < 2 ? items.join("") : `${items.slice(0, -1).join(", ")} and ${items.at(-1)}`);
 
 /** One plain line saying what was fitted and why, or "" when nothing was. No dates or schedule words. */
 export function fitNote(fit) {
@@ -115,4 +127,41 @@ export function fitNote(fit) {
   if (parts.length === 0) return "";
   const line = parts.join(" · ");
   return `${line[0].toUpperCase()}${line.slice(1)}.`;
+}
+
+/** The kept question's readiness for "Worth revisiting": due to come back, or missed twice in a row (its idea is aimed at). */
+function readiness(kept, now) {
+  const due = dueness(kept, now);
+  if (due) return due;
+  const last = byTime(kept.results).at(-1);
+  return last && !isRight(last) ? { missed: true, overdue: now - last.at } : null;
+}
+
+/**
+ * Up to 3 topics worth another look, not counting the one `current` ({ course, topic }) names: each with questions
+ * ready to come back (see dueness) or an idea missed again after coming back. Topics with misses come first. Each is
+ * { about: { course, topic, subject } as typed, name (its header), course, ideas: up to 3 idea names, misses first }.
+ */
+export function worthRevisiting(bank, current, now = Date.now()) {
+  const skip = current ? topicEntryOf(bank, current) : null;
+  const topics = [];
+  for (const entry of Object.values(bank.topics)) {
+    if (entry === skip) continue;
+    const ready = entry.questions
+      .map((kept) => ({ kept, ready: readiness(kept, now) }))
+      .filter(({ ready }) => ready)
+      .sort((a, b) => Number(b.ready.missed) - Number(a.ready.missed) || b.ready.overdue - a.ready.overdue);
+    if (ready.length === 0) continue;
+    const ideas = new Map();
+    for (const { kept } of ready) {
+      const name = String(kept.question.concept ?? "").trim();
+      if (name && !ideas.has(name.toLowerCase())) ideas.set(name.toLowerCase(), name);
+    }
+    const topic = { about: { course: entry.course, topic: entry.topic, subject: entry.subject ?? "" }, name: topicLabelOf(entry), course: entry.course, ideas: [...ideas.values()].slice(0, WEAK_IDEAS) };
+    topics.push({ topic, ...ready[0].ready }); // the most pressing question decides the topic's place
+  }
+  return topics
+    .sort((a, b) => Number(b.missed) - Number(a.missed) || b.overdue - a.overdue)
+    .slice(0, 3)
+    .map(({ topic }) => topic);
 }

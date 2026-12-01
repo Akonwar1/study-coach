@@ -3,8 +3,9 @@
 import { validateFeedback, validatePracticeSet } from "./practice.js";
 
 const LOCAL_SERVER = "http://127.0.0.1:8787"; // `npm run practice-server`
-// The deployed server's address, filled in once it is on Cloudflare (step 4 of the practice plan in PLAN.md).
-const LIVE_SERVER = null;
+// The deployed server on Cloudflare Workers (step 4 of the practice plan in PLAN.md, 2026-11-29), used by the live site.
+// It only answers pages from the origins in worker/wrangler.toml; redeploy it with `npm run practice-deploy`.
+const LIVE_SERVER = "https://study-coach-practice.akonw.workers.dev";
 // The server waits up to 40 s for the main model and 90 s for the backup, so give it a little longer than both.
 const TIMEOUT_MS = 140_000;
 

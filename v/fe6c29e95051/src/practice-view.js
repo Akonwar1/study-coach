@@ -28,77 +28,44 @@
 // "Worth revisiting" (part B) quietly names up to 3 other topics with ideas to look at again, above the form with no
 // set or under the questions with one; its Practise starts a set on that topic in one press. A third switch hides it.
 //
+// Each question card is drawn by src/practice-question.js; what is saved, and reading it back, is src/practice-state.js.
 // The screen is built once and kept (see createPracticeScreen), so typed text survives switching tabs; parts redraw in
 // place. The form, the set and the answers so far are also saved in the browser, so a reload keeps them.
 import { button, el } from "./dom.js";
 import { renderIcon } from "./icons.js";
-import {
-  cleanFeedbackRequest, cleanPracticeRequest, PRACTICE_DIFFICULTIES, PRACTICE_KINDS, PRACTICE_LIMITS, splitPromptCode, validatePracticeSet,
-} from "./practice.js";
-import { checkWrittenAnswer } from "./practice-check.js";
+import { cleanFeedbackRequest, cleanPracticeRequest, PRACTICE_DIFFICULTIES, PRACTICE_KINDS, PRACTICE_LIMITS, validatePracticeSet } from "./practice.js";
 import { requestFeedback, requestPracticeSet } from "./practice-client.js";
+import { difficultyLabel, isChoice, outcome, renderQuestionCard } from "./practice-question.js";
+import { blankProgress, DEFAULT_FORM, restore, SAVED_SET_LIMITS } from "./practice-state.js";
 import {
   addQuestions, broadTopicNames, categoryFor, cleanBank, otherTopicNames, questionKey, recordResult, setBroadTopic, setIdeaCategories, setTopicLabel, topicCategories, topicEntryOf, topicKey, topicLabelOf, topicStanding, ungroupedIdeas,
 } from "./question-bank.js";
 import { SUBJECT_QUESTION } from "./questions.js";
 import { playEntrance } from "./motion.js";
-import { cleanStatsFilters, createStatsView } from "./stats-view.js";
+import { createStatsView } from "./stats-view.js";
 import { loadPracticeState, loadQuestionBank, savePracticeState, saveQuestionBank } from "./storage.js";
 import { shortTopicName } from "./topic-name.js";
 import { fitNote, fitSet, listOf, worthRevisiting } from "./weak-spots.js";
 
 const COUNTS = [3, 5, 8, 10];
-// `review`, `aim` and `revisit` are the weak-spot switches, on unless the student turns them off (2c-2).
-const DEFAULT_FORM = { course: "", subject: "", topic: "", material: "", focus: "", kinds: ["multiple-choice", "short-answer"], count: 5, difficulty: "mixed", review: true, aim: true, revisit: true };
-const GRADES = [
-  { id: "got", label: "Got it" },
-  { id: "partly", label: "Partly" },
-  { id: "missed", label: "Missed it" },
-];
-const gradeLabel = (id) => GRADES.find((grade) => grade.id === id).label;
-const isChoice = (question) => question.kind === "multiple-choice" || question.kind === "true-false";
-// Per question: the choice picked, or for a written answer what is typed, whether it has been checked and shown,
-// the text that was checked (so an edit can be spotted), the student's mark, and the AI's feedback with the text it
-// was about. Older saved progress lacks the last two; `?? ""` / `?? null` below treat that as "not yet". Once the
-// question is in the bank, its slot also holds `attempt` (names this answer, so a changed mark replaces its result)
-// `about` (the class, topic and subject it is filed under) and `level` (the level the set was asked at). A question
-// brought back from the bank to review has `review: true` in its slot, so its card says why it is there.
-const blankProgress = (set) => set.questions.map(() => ({ picked: null, typed: "", revealed: false, checkedTyped: null, grade: null, feedback: null }));
-const kindLabel = (id) => PRACTICE_KINDS.find((kind) => kind.id === id).label;
-const difficultyLabel = (id) => PRACTICE_DIFFICULTIES.find((option) => option.id === id).label;
-// A set that has been added to can hold more questions, and more kinds, than its last request asked for, so a saved
-// set is checked against these looser limits. Its questions keep the levels they were saved with, whatever level the
-// last request asked for, so it is checked as "A mix".
-const SAVED_SET_LIMITS = { kinds: PRACTICE_KINDS.map((kind) => kind.id), count: PRACTICE_LIMITS.maxSet, difficulty: "mixed" };
 
+// The Practice screen, once built, keeps its form in memory and saves all of it on every change, so a switch turned
+// from elsewhere (a guided session's "Turn off for all sessions") must go through the live screen when there is one.
+let setLiveSwitch = null;
+
+/** Whether guided sessions should name weak ideas from practice (the `guide` switch). */
+export const guideSwitchOn = () => loadPracticeState()?.form?.guide !== false;
+
+/** Turns the `guide` switch on or off, on the live Practice screen if one is built, else in what is saved. */
+export function setGuideSwitch(on) {
+  if (setLiveSwitch) return setLiveSwitch("guide", on);
+  const saved = loadPracticeState();
+  return savePracticeState({ ...(saved && typeof saved === "object" ? saved : {}), form: { ...DEFAULT_FORM, ...(saved?.form ?? {}), guide: on } });
+}
 const plural = (n, word) => `${n} ${n === 1 ? word : `${word}s`}`;
 const aboutOf = (request) => ({ course: request?.course ?? "", topic: request?.topic ?? "", subject: request?.subject ?? "" });
 const newAttempt = () => `${Date.now().toString(36)}-${Math.random().toString(36).slice(2, 8)}`;
 const VIEWS = [{ id: "practise", label: "Practise" }, { id: "stats", label: "Your stats" }];
-
-/** The saved state if it still makes sense (a set that passes the check, one answer slot per question), else a fresh one. */
-function restore(initialSubject) {
-  const saved = loadPracticeState();
-  // Which view is open, whether How you're doing is folded, and Your stats' filters: kept even without a set.
-  const views = {
-    view: saved?.view === "stats" || saved?.view === "standing" ? "stats" : "practise", // "standing" was its first name
-    standingOpen: saved?.standingOpen !== false,
-    statsFilters: cleanStatsFilters(saved?.statsFilters),
-  };
-  const fresh = { form: { ...DEFAULT_FORM, subject: initialSubject ?? "" }, set: null, progress: [], batches: [], lastRequest: null, formOpen: true, fitNote: "", ...views };
-  if (!saved || typeof saved !== "object") return fresh;
-  const form = { ...fresh.form, ...(saved.form ?? {}) };
-  const request = cleanPracticeRequest(saved.lastRequest ?? {});
-  const checked = request.ok && saved.set ? validatePracticeSet(saved.set, { ...request.request, ...SAVED_SET_LIMITS }) : { ok: false };
-  if (!checked.ok || !Array.isArray(saved.progress) || saved.progress.length !== checked.set.questions.length) return { ...fresh, form };
-  const size = checked.set.questions.length;
-  const batches = Array.isArray(saved.batches)
-    ? saved.batches.filter((batch) => Number.isInteger(batch?.from) && batch.from >= 0 && batch.from < size && typeof batch.label === "string")
-    : [];
-  // The settings start folded once there is a set; they open from the adjust bar.
-  const fitLine = typeof saved.fitNote === "string" ? saved.fitNote : "";
-  return { form, set: checked.set, progress: saved.progress, batches, lastRequest: request.request, formOpen: false, fitNote: fitLine, ...views };
-}
 
 /**
  * Builds the Practice screen once and returns its element. `initialSubject` (the quiz's subject answer) fills the
@@ -233,12 +200,19 @@ export function createPracticeScreen({ initialSubject } = {}) {
     { key: "review", label: "Bring back questions to review", hint: "Questions you missed, and ones you got right a while ago" },
     { key: "aim", label: "Aim new questions at my weak ideas", hint: "Ideas you get wrong most get more of the new questions" },
     { key: "revisit", label: "Show topics worth revisiting", hint: "A short list of other topics with ideas to look at again" },
+    { key: "guide", label: "Name my weak ideas in guided sessions", hint: "The step where you choose what to study suggests the ideas you get wrong most" },
   ].map((option) => {
     const box = el("input", { attrs: { type: "checkbox", name: "practice-fit", value: option.key } });
     box.checked = state.form[option.key] !== false;
     box.addEventListener("change", () => { state.form[option.key] = box.checked; save(); drawRevisit(); });
     return { ...option, box };
   });
+  setLiveSwitch = (key, on) => {
+    state.form[key] = on;
+    const found = fitBoxes.find((option) => option.key === key);
+    if (found) found.box.checked = on;
+    return save();
+  };
 
   const makeButton = el("button", { className: "btn primary", text: "Make questions", attrs: { type: "submit" } });
   const formError = el("p", { className: "error", attrs: { role: "alert" } });
@@ -562,65 +536,6 @@ export function createPracticeScreen({ initialSubject } = {}) {
     return { done, right, total: state.set.questions.length };
   }
 
-  /** After a choice is picked: why the picked wrong choice tempts, and a fold-out explaining every choice. */
-  function choiceNotes(question, progress) {
-    if (!question.choiceNotes) return [];
-    const noteFor = (choice) => question.choiceNotes[question.choices.indexOf(choice)];
-    const picked = progress.picked !== question.answer
-      ? [el("p", { className: "practice-choice-note" }, [el("strong", { text: `Why not “${progress.picked}”: ` }), noteFor(progress.picked)])]
-      : [];
-    const all = el("details", { className: "practice-all-notes" }, [
-      el("summary", { text: "Why each choice is right or wrong" }),
-      el("ul", {}, question.choices.map((choice) => el("li", { className: choice === question.answer ? "correct" : "" }, [el("strong", { text: `${choice}: ` }), noteFor(choice)]))),
-    ]);
-    return [...picked, all];
-  }
-
-  function renderChoices(question, progress, index) {
-    const answered = progress.picked !== null;
-    const choices = el("div", { className: "practice-choices" }, question.choices.map((choice) => {
-      const node = button(choice, { onClick: () => answer(index, { picked: choice }) });
-      node.classList.add("practice-choice");
-      node.setAttribute("aria-pressed", String(progress.picked === choice));
-      if (answered) {
-        node.disabled = true;
-        if (choice === question.answer) node.classList.add("correct");
-        else if (choice === progress.picked) node.classList.add("missed");
-      }
-      return node;
-    }));
-    if (!answered) return [choices];
-    const right = progress.picked === question.answer;
-    return [
-      choices,
-      el("p", { className: `practice-feedback ${right ? "right" : "not-quite"}`, attrs: { role: "status", tabindex: "-1" } }, right
-        ? [el("strong", { text: "Right." })]
-        : [el("strong", { text: "Not quite." }), ` The answer is: ${question.answer}`]),
-      ...(question.explanation ? [el("p", { className: "practice-explain", text: question.explanation })] : []),
-      ...choiceNotes(question, progress),
-    ];
-  }
-
-  /** The check done in the app: key points found or not, the final number, and the mark that suggests. */
-  function renderCheck(question, checked) {
-    const result = checkWrittenAnswer(question, checked);
-    if (result.points.length === 0 && !result.number) return [];
-    const items = result.points.map(({ point, found }) => el("li", { className: found ? "found" : "" }, found
-      ? [el("span", { className: "practice-check-mark", text: "✓", attrs: { "aria-hidden": "true" } }), `Mentioned: ${point}`]
-      : [el("span", { className: "practice-check-mark", text: "○", attrs: { "aria-hidden": "true" } }), `Not found in your answer: ${point}`]));
-    const { number } = result;
-    if (number) {
-      items.push(el("li", { className: number.match ? "found" : "" }, number.match
-        ? [el("span", { className: "practice-check-mark", text: "✓", attrs: { "aria-hidden": "true" } }), `Your final number, ${number.given}, matches the answer.`]
-        : [el("span", { className: "practice-check-mark", text: "○", attrs: { "aria-hidden": "true" } }), `Your final number, ${number.given}, does not match the answer, ${number.expected}.`]));
-    }
-    return [el("div", { className: "practice-check", attrs: { tabindex: "-1" } }, [
-      el("p", { className: "practice-reveal-label", text: "Checked in the app" }),
-      el("ul", {}, items),
-      el("p", { className: "practice-check-suggest" }, [el("strong", { text: `Suggested mark: ${gradeLabel(result.suggested)}` }), " · you choose below. This looks for key words, so it can miss a right answer put another way."]),
-    ])];
-  }
-
   /** Written questions whose checked answer has no AI feedback yet: what one "Get AI feedback" press sends. */
   function awaitingFeedback() {
     return state.progress.flatMap((progress, index) => {
@@ -629,23 +544,6 @@ export function createPracticeScreen({ initialSubject } = {}) {
       const current = progress.feedback && progress.feedback.forTyped === progress.checkedTyped;
       return !isChoice(question) && progress.revealed && checked && !current ? [index] : [];
     });
-  }
-
-  function renderFeedback(progress) {
-    const { feedback } = progress;
-    if (!feedback) return [];
-    const row = (label, value) => (value ? [el("dt", { text: label }), el("dd", { text: value })] : []);
-    return [el("div", { className: "practice-ai-feedback", attrs: { tabindex: "-1" } }, [
-      el("p", { className: "practice-reveal-label", text: "AI feedback" }),
-      ...(feedback.forTyped !== progress.checkedTyped ? [el("p", { className: "practice-ai-stale", text: "You’ve changed your answer since, so this is about your earlier one." })] : []),
-      el("p", { className: "practice-ai-grade" }, [el("strong", { text: `AI suggests: ${gradeLabel(feedback.grade)}` })]),
-      el("dl", {}, [
-        ...row("What you got right", feedback.right),
-        ...row("Still missing", feedback.missing),
-        ...row("Watch out", feedback.misconception),
-        ...row("Next time", feedback.nextStep),
-      ]),
-    ])];
   }
 
   function renderFeedbackAsk(index) {
@@ -664,116 +562,10 @@ export function createPracticeScreen({ initialSubject } = {}) {
     ])];
   }
 
-  function renderWritten(question, progress, index) {
-    const id = `practice-answer-${index}`;
-    const box = el("textarea", { attrs: { id, rows: question.kind === "problem" ? "5" : "3", placeholder: question.kind === "problem" ? "Work it out here, ending with your answer" : "Your answer" } });
-    box.value = progress.typed;
-    const parts = [el("label", { className: "practice-answer-label", text: question.kind === "problem" ? "Your working" : "Your answer", attrs: { for: id } }), box];
-    if (!progress.revealed) {
-      box.addEventListener("input", () => { progress.typed = box.value; save(); });
-      parts.push(button("Check my answer", { onClick: () => answer(index, { revealed: true, checkedTyped: progress.typed }) }));
-      return parts;
-    }
-    // Once checked, editing shows "Check again" in place, without redrawing (which would lose the cursor).
-    const recheck = button("Check again", { onClick: () => answer(index, { checkedTyped: progress.typed }) });
-    recheck.hidden = progress.typed === (progress.checkedTyped ?? "");
-    box.addEventListener("input", () => { progress.typed = box.value; recheck.hidden = progress.typed === (progress.checkedTyped ?? ""); save(); });
-    const grades = el("div", { className: "practice-grades", attrs: { role: "group", "aria-label": "How did you do?" } }, GRADES.map((grade) => {
-      const node = button(grade.label, { onClick: () => answer(index, { grade: grade.id }) });
-      node.setAttribute("aria-pressed", String(progress.grade === grade.id));
-      return node;
-    }));
-    parts.push(
-      recheck,
-      ...renderCheck(question, progress.checkedTyped ?? ""),
-      el("div", { className: "practice-reveal", attrs: { tabindex: "-1" } }, [
-        ...(question.steps ? [el("p", { className: "practice-reveal-label", text: "Worked solution" }), el("ol", { className: "practice-steps" }, question.steps.map((step) => el("li", { text: step })))] : []),
-        el("p", { className: "practice-model-answer" }, [el("strong", { text: question.kind === "problem" ? "Answer: " : "Model answer: " }), question.answer]),
-        ...(question.explanation ? [el("p", { className: "practice-explain", text: question.explanation })] : []),
-      ]),
-      ...renderFeedback(progress),
-      ...renderFeedbackAsk(index),
-      el("p", { className: "practice-reveal-label", text: "How did you do?" }),
-      grades,
-    );
-    return parts;
-  }
-
-  /** The question's words, with any code in it shown as a code block between them. */
-  function renderPrompt(prompt) {
-    const { before, code, after } = splitPromptCode(prompt);
-    return el("div", { className: "practice-prompt" }, [
-      ...(before ? [el("p", { text: before })] : []),
-      ...(code ? [el("pre", { className: "practice-code", text: code })] : []),
-      ...(after ? [el("p", { text: after })] : []),
-    ]);
-  }
-
   // ---------- changing one question ----------
 
-  // The choices on each question: what to ask for, how many, whether the result goes below the question or in its
-  // place, the note on the first new question, and the line saying what it does.
-  const CHANGES = [
-    // Named as actions, with an icon, because the student found plain adjectives ("Easier") read like information text.
-    { label: "Make easier", icon: "M12 5v14M6 13l6 6 6-6", hint: "Same idea, fewer steps", variant: "easier", count: 1, place: "below", note: "Easier version of the question above" },
-    { label: "Make harder", icon: "M12 19V5M6 11l6-6 6 6", hint: "Same idea, more to it", variant: "harder", count: 1, place: "below", note: "Harder version of the question above" },
-    { label: "Add similar", icon: "M12 5v14M5 12h14", hint: "Two more on this idea", variant: "similar", count: 2, place: "below", note: "More like the question above" },
-    { label: "Swap", icon: "M4 8h14l-4-4M20 16H6l4 4", hint: "A different question here", variant: "swap", count: 1, place: "instead", note: "Swapped in" },
-  ];
-
   /**
-   * How the student did on question `index`: "right", "close", "missed", or null before they have answered. Choice
-   * questions are right or missed; a written answer goes by the student's own mark.
-   */
-  function outcome(question, progress) {
-    if (isChoice(question)) return progress.picked === null ? null : progress.picked === question.answer ? "right" : "missed";
-    return { got: "right", partly: "close", missed: "missed" }[progress.grade] ?? null;
-  }
-  // The tool suggested for each outcome. Plain code: no AI request is spent on it.
-  const SUGGEST = { missed: "Make easier", close: "Make easier", right: "Make harder" };
-
-  /** A small line icon from an SVG path, drawn in the text colour. */
-  function toolIcon(path) {
-    const svg = document.createElementNS("http://www.w3.org/2000/svg", "svg");
-    svg.setAttribute("viewBox", "0 0 24 24");
-    svg.setAttribute("aria-hidden", "true");
-    const line = document.createElementNS("http://www.w3.org/2000/svg", "path");
-    line.setAttribute("d", path);
-    svg.append(line);
-    return svg;
-  }
-
-  /**
-   * The tools on a question's top line. The student found a feedback-style row, then a filled panel, pulled
-   * attention from the question, and then that plain outlined words did not look clickable (2026-11-15), so these are
-   * small buttons styled like the app's others, each with an icon and an action name; hover or focus says what it does.
-   */
-  function renderChanges(question, index) {
-    const full = state.set.questions.length >= PRACTICE_LIMITS.maxSet;
-    const working = state.changing?.index === index;
-    const suggest = SUGGEST[outcome(question, state.progress[index])] ?? null;
-    return el("div", { className: "practice-tools", attrs: { role: "group", "aria-label": "Change this question" } }, CHANGES.map((change) => {
-      const isSuggested = change.label === suggest;
-      const pressed = working && state.changing.action === change.label;
-      const node = button(pressed ? "Writing…" : change.label, { disabled: busy() || (full && change.place === "below"), onClick: () => changeQuestion(index, change) });
-      node.classList.add("practice-tool");
-      node.prepend(toolIcon(change.icon));
-      if (isSuggested) node.classList.add("suggested");
-      const what = `${change.hint} · 1 AI request`;
-      node.title = isSuggested ? `Suggested: ${what}` : what;
-      node.setAttribute("aria-label", `${node.textContent}: ${change.hint}, uses 1 AI request${isSuggested ? " (suggested)" : ""}`);
-      return node;
-    }));
-  }
-
-  /** A failure from the tools, shown under the question's top line. */
-  function renderChangeError(index) {
-    const error = state.changeErrors[index];
-    return error ? [el("p", { className: "error practice-tools-error", text: error, attrs: { role: "alert" } })] : [];
-  }
-
-  /**
-   * Asks the AI to build on question `index` (see CHANGES) and puts the result right below it or in its place. Notes
+   * Asks the AI to build on question `index` (see CHANGES in src/practice-question.js) and puts the result right below it or in its place. Notes
    * on added groups move with their questions; answers to every other question are kept. A failure changes nothing.
    */
   async function changeQuestion(index, change) {
@@ -827,31 +619,23 @@ export function createPracticeScreen({ initialSubject } = {}) {
     (result.error ? target?.querySelector(".practice-tools-error") : target)?.focus?.();
   }
 
+  /** Question `index` as a card (src/practice-question.js), with what this screen knows about it. */
   function renderQuestion(question, index) {
-    const progress = state.progress[index];
-    const batch = state.batches.find((entry) => entry.from === index);
-    return el("li", { className: "practice-question", attrs: { "data-question-kind": question.kind, tabindex: "-1" } }, [
-      ...(batch ? [el("p", { className: "practice-batch-note", text: batch.label })] : []),
-      // The topic leads, on its own; the student found it lost inside the small label line (2026-11-15).
-      // Two fixed columns, so the tools sit in the same place on every question whatever the topic's length.
-      el("div", { className: "practice-q-head" }, [
-        el("div", { className: "practice-q-title" }, [
-          // The broader category sits above the idea, quieter, so the specific idea stays what the eye lands on.
-          ...(shownCategory(index) ? [el("p", { className: "practice-category", text: shownCategory(index) })] : []),
-          ...(question.concept ? [el("p", { className: "practice-concept", text: question.concept })] : []),
-          el("p", { className: "practice-q-label", text: `Question ${index + 1} · ${kindLabel(question.kind)}` }),
-          // The question's own level, so in a mixed set the hard ones can be told apart (the student, 2026-11-29). Always
-          // on its own line, so where it sits does not depend on how wide the column is.
-          ...(question.level ? [el("p", { className: "practice-q-level", attrs: { "data-kind": "level" } }, [renderIcon("level"), difficultyLabel(question.level)])] : []),
-          // Brought back from the bank by the weak-spot fitting (2c-2), so the student knows why it is here again.
-          ...(progress.review ? [el("p", { className: "practice-q-review", attrs: { "data-kind": "practice" } }, [renderIcon("review"), "Back for review"])] : []),
-        ]),
-        renderChanges(question, index),
-      ]),
-      ...renderChangeError(index),
-      renderPrompt(question.prompt),
-      ...(isChoice(question) ? renderChoices(question, progress, index) : renderWritten(question, progress, index)),
-    ]);
+    return renderQuestionCard(question, index, {
+      progress: state.progress[index],
+      batchNote: state.batches.find((entry) => entry.from === index)?.label ?? "",
+      category: shownCategory(index),
+      changeError: state.changeErrors[index] ?? "",
+      tools: {
+        writing: state.changing?.index === index ? state.changing.action : null,
+        busy: busy(),
+        full: state.set.questions.length >= PRACTICE_LIMITS.maxSet,
+        onChange: (change) => changeQuestion(index, change),
+      },
+      onAnswer: (change) => answer(index, change),
+      onTyped: save,
+      feedbackAsk: () => renderFeedbackAsk(index),
+    });
   }
 
   /** Redraws question `index` in place and returns its new element. */

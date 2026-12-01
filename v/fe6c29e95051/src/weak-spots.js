@@ -71,6 +71,17 @@ function reviewPicks(entry, form, limit, exclude, now) {
 }
 
 /**
+ * The weakest ideas on the topic `about` names: up to 3 not yet Solid, weakest first, each
+ * { idea, right, answered, level }. Used to aim new questions (step A) and named in guided sessions (part C).
+ */
+export function weakIdeasOf(bank, about) {
+  return (topicStanding(bank, about)?.ideas ?? [])
+    .filter((idea) => idea.level.id !== "solid" && idea.concept !== "Other questions")
+    .slice(0, WEAK_IDEAS)
+    .map((idea) => ({ idea: idea.concept, right: idea.right, answered: idea.right + idea.close + idea.missed, level: idea.level.id }));
+}
+
+/**
  * How a set asked for with `form` ({ course, topic, focus, material, kinds, count, difficulty, review, aim }) should
  * be fitted to the student's weak spots. `exclude` lists questions already in the set. Returns
  * { review: [question], missedBack, weakIdeas: [{ idea, right, answered, level }], newCount, skipped }, where
@@ -82,10 +93,7 @@ export function fitSet(bank, form, now = Date.now(), { exclude = [] } = {}) {
   const entry = topicEntryOf(bank, form);
   if (!entry) return none;
   const picks = form.review === false ? [] : reviewPicks(entry, form, Math.floor(form.count / 2), exclude, now);
-  const weakIdeas = form.aim === false ? [] : (topicStanding(bank, form)?.ideas ?? [])
-    .filter((idea) => idea.level.id !== "solid" && idea.concept !== "Other questions")
-    .slice(0, WEAK_IDEAS)
-    .map((idea) => ({ idea: idea.concept, right: idea.right, answered: idea.right + idea.close + idea.missed, level: idea.level.id }));
+  const weakIdeas = form.aim === false ? [] : weakIdeasOf(bank, form);
   const skipped = String(form.focus ?? "").trim() ? "focus" : String(form.material ?? "").trim() ? "notes" : null;
   if (picks.length === 0 && weakIdeas.length === 0) return none;
   if (skipped) return { ...none, skipped };

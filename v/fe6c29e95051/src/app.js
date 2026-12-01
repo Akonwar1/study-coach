@@ -16,13 +16,16 @@ import { METHODS } from "./methods.js";
 import { makePlan, personalizableQuestions } from "./plan.js";
 import { renderPersonalizer } from "./personalize-view.js";
 import { renderPlanPreview } from "./plan-view.js";
-import { createPracticeScreen } from "./practice-view.js";
+import { createPracticeScreen, guideSwitchOn, setGuideSwitch } from "./practice-view.js";
+import { cleanBank, topicEntryOf } from "./question-bank.js";
 import { ALL_QUESTIONS, SUBJECT_QUESTION } from "./questions.js";
 import { recommend, validateAnswers } from "./recommend.js";
 import { isComplete, isResumable, nextStep, pauseTimer, startSession, upgradeSession } from "./session.js";
+import { focusName, focusNote, focusTopics, hasFocusStep, pickFocus } from "./session-focus.js";
 import { renderSession, stopTicking } from "./session-view.js";
+import { WIDE_QUERY, isWide } from "./side-layout.js";
 import {
-  addHistoryEntry, clearActiveSession, deleteHistoryEntry, loadActiveSession, loadHistory, loadWeeklyGoal, saveActiveSession, saveWeeklyGoal,
+  addHistoryEntry, clearActiveSession, deleteHistoryEntry, loadActiveSession, loadHistory, loadQuestionBank, loadWeeklyGoal, saveActiveSession, saveWeeklyGoal,
 } from "./storage.js";
 
 const main = document.getElementById("main");
@@ -304,7 +307,10 @@ function beginSession(method, situation = { subject: answers.subject }) {
   }
   const replaced = savedSession(); // starting fresh replaces a session that was left unfinished
   if (replaced) logStoppedSession(replaced);
-  openSession(startSession(method, Date.now(), situation.subject, makePlan(method, situation)));
+  const session = startSession(method, Date.now(), situation.subject, makePlan(method, situation));
+  // Weak spots, part C: the practised topic whose weak ideas the session names, picked with nothing to press.
+  session.focus = hasFocusStep(method.id) ? pickFocus(cleanBank(loadQuestionBank()), situation.subject) : null;
+  openSession(session);
 }
 
 function openSession(session) {
@@ -350,6 +356,28 @@ function readMoreFromSession(methodId) {
   openMethodPage(methodId, { fromSession: true });
 }
 
+/**
+ * What the session screen needs to fit the session to a practised topic (see renderFocusLine in session-view.js), or
+ * null when the switch is off, the method has no step for it, or nothing practised has weak ideas. Read fresh from
+ * the bank on every redraw, so the ideas follow the latest practice.
+ */
+function sessionFocus(method) {
+  if (!hasFocusStep(method.id) || !guideSwitchOn()) return null;
+  const bank = cleanBank(loadQuestionBank());
+  const topics = focusTopics(bank);
+  if (topics.length === 0) return null;
+  const about = activeSession.focus && typeof activeSession.focus.course === "string" && typeof activeSession.focus.topic === "string" ? activeSession.focus : null;
+  const chosen = about ? topicEntryOf(bank, about) : null;
+  return {
+    name: focusName(bank, about),
+    current: topics.findIndex((topic) => topicEntryOf(bank, topic.about) === chosen),
+    topics: topics.map((topic) => (topic.course ? `${topic.name} (${topic.course})` : topic.name)),
+    note: (stepId) => focusNote(bank, about, method.id, stepId),
+    onPick: (index) => updateSession({ ...activeSession, focus: index === null ? null : topics[index].about }),
+    onTurnOff: () => { setGuideSwitch(false); updateSession(activeSession); },
+  };
+}
+
 function renderSessionScreen() {
   const method = methodById(activeSession.methodId);
   const subject = SUBJECT_QUESTION.options.find((option) => option.id === activeSession.subject);
@@ -358,11 +386,13 @@ function renderSessionScreen() {
     subject: activeSession.subject,
     subjectLabel: subject && subject.id !== "other" ? subject.label : "",
     session: activeSession,
+    focus: sessionFocus(method),
     onUpdate: updateSession,
     onNext: advanceSession,
     onFinishEarly: () => finishSession(method, activeSession, false),
     onReadMore: hasMethodPage(method.id) ? () => readMoreFromSession(method.id) : undefined,
     onLeave: leaveSession,
+    wide: isWide(),
   });
   show(
     ...(saveFailed ? [el("p", { className: "error", text: "This browser couldn’t save your progress, so closing the tab will lose this session." })] : []),
@@ -466,6 +496,23 @@ function personalizer(method) {
   return panel ? [panel] : [];
 }
 
+/** Pressing a card's tag shows only methods with it; pressing the chosen tag again shows them all. */
+function chooseTag(tag) {
+  libraryFilters = { ...libraryFilters, tag: libraryFilters.tag === tag ? "" : tag };
+  render();
+}
+
+function renderTagFilter(tag, kind) {
+  const chosen = libraryFilters.tag === tag;
+  const press = el("button", {
+    className: `tag tag-filter ${kind}`,
+    text: tag,
+    attrs: { type: "button", "aria-pressed": String(chosen), title: chosen ? "Show every method" : `Show only methods tagged ${tag}` },
+  });
+  press.addEventListener("click", () => chooseTag(tag));
+  return el("li", {}, [press]);
+}
+
 function renderLibraryCard(method) {
   const fit = describeFit(method);
   return el("article", { className: "library-card", attrs: { "data-rating": evidenceFor(method.id)?.rating ?? "Unrated" } }, [
@@ -475,8 +522,8 @@ function renderLibraryCard(method) {
     ]),
     el("p", { className: "method-tagline", text: method.tagline }),
     el("ul", { className: "tags", attrs: { "aria-label": "Tags" } }, [
-      ...method.tags.helps.map((tag) => el("li", { className: "tag helps", text: tag })),
-      ...method.tags.how.map((tag) => el("li", { className: "tag how", text: tag })),
+      ...method.tags.helps.map((tag) => renderTagFilter(tag, "helps")),
+      ...method.tags.how.map((tag) => renderTagFilter(tag, "how")),
     ]),
     ...evidenceTag(method),
     el("details", {}, [
@@ -492,6 +539,16 @@ function renderLibraryCard(method) {
       ...readMoreLink(method),
     ]),
   ]);
+}
+
+/** The chosen tag, by the count, with a cross that clears it. */
+function renderTagChip(tag) {
+  const chip = el("button", { className: "tag-chip", attrs: { type: "button", "aria-label": `Stop showing only methods tagged ${tag}` } }, [
+    el("span", { text: `Tagged ${tag}` }),
+    el("span", { className: "tag-chip-x", text: "×", attrs: { "aria-hidden": "true" } }),
+  ]);
+  chip.addEventListener("click", () => chooseTag(tag));
+  return chip;
 }
 
 function renderLibrary() {
@@ -512,11 +569,12 @@ function renderLibrary() {
       el("div", { className: "library-filters" }, [...FILTER_GROUPS.map(renderFilterSelect), renderSubjectPicker()]),
       el("div", { className: "library-status" }, [
         el("p", { className: "library-count", text: `Showing ${matches.length} of ${METHODS.length} methods`, attrs: { role: "status" } }),
+        ...(libraryFilters.tag ? [renderTagChip(libraryFilters.tag)] : []),
         ...(hasActiveFilters(libraryFilters) ? [clear] : []),
       ]),
       el("p", { className: "tag-key" }, [
         el("span", { className: "tag helps", text: "Filled" }), " tags: what it helps with. ",
-        el("span", { className: "tag how", text: "Outlined" }), " tags: how it works.",
+        el("span", { className: "tag how", text: "Outlined" }), " tags: how it works. Press a tag to show only methods with it.",
       ]),
       renderEvidencePanel({ methods: METHODS, hasPage: hasMethodPage, onOpen: openMethodPage }),
       cards,
@@ -613,8 +671,16 @@ function renderMethodPageScreen() {
     onBack: leaveMethodPage,
     onStart: () => beginSession(method),
     personalizer: personalizer(method),
+    wide: isWide(),
+    pastSessions: cleanEntries(loadHistory()).filter((entry) => entry.methodId === method.id),
   }));
 }
+
+// Screens with a side column redraw in place when the window crosses the width where the column appears.
+window.matchMedia(WIDE_QUERY).addEventListener("change", () => { if (usesSideColumn()) refresh(); });
+
+/** Whether the screen on show has a side column on a wide window: a method page or a guided session. */
+const usesSideColumn = () => Boolean(activeSession) || (Boolean(methodPageId) && !finishedEntry);
 
 window.addEventListener("popstate", (event) => {
   methodPageId = routeMethodId();
@@ -666,6 +732,7 @@ function render() {
   renderTabs();
   drawMastheadScene(document.querySelector(".masthead-scene"), view); // a method page or session keeps its tab's scene
   document.querySelector(".app").classList.toggle("wide", view === "library" && !activeSession && !finishedEntry && !methodPageId);
+  document.querySelector(".app").classList.toggle("with-side", usesSideColumn() && isWide());
   if (activeSession) renderSessionScreen();
   else if (finishedEntry) renderDone();
   else if (methodPageId) renderMethodPageScreen();

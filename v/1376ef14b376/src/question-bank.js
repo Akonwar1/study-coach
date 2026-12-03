@@ -212,7 +212,9 @@ function standingOf(entry) {
   const ideaList = [...ideas.values()].map(({ results, ...idea }) => {
     const strength = strengthOf(results);
     const count = (outcome) => results.filter((result) => result.outcome === outcome).length;
-    return { ...idea, strength, level: levelOf(strength), right: count("right"), close: count("close"), missed: count("missed") };
+    // outcomes: every answer on the idea, oldest first, for the star map beside a practice question (src/star-map.js).
+    const outcomes = [...results].sort((a, b) => a.at - b.at).map((result) => result.outcome);
+    return { ...idea, strength, level: levelOf(strength), right: count("right"), close: count("close"), missed: count("missed"), outcomes };
   }).sort((a, b) => a.strength - b.strength || b.lastAt - a.lastAt || a.concept.localeCompare(b.concept));
   const untried = new Set(entry.questions.filter((kept) => kept.results.length === 0).map((kept) => squash(kept.question.concept)).filter((id) => id && !ideas.has(id)));
   const strength = mean(ideaList.map((idea) => idea.strength));

@@ -109,3 +109,14 @@ export function loadTheme() {
 export function saveTheme(theme) {
   return write(THEME_KEY, theme === "light" ? "light" : "dark");
 }
+
+// Whether a chime plays when a step's time is up (src/sound.js). On unless the student switched it off.
+const CHIME_KEY = "studyCoach.chime";
+
+export function loadChime() {
+  return read(CHIME_KEY, true) !== false;
+}
+
+export function saveChime(on) {
+  return write(CHIME_KEY, Boolean(on));
+}

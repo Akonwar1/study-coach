@@ -3,6 +3,9 @@ import { describeFit } from "./library.js";
 import { formatClock, goToStep, isTimerRunning, pauseTimer, previousStep, remainingMs, resetTimer, skipStep, startTimer, stepRemainingMs } from "./session.js";
 import { renderIcon } from "./icons.js";
 import { renderAdjustedNotes } from "./plan-view.js";
+import { playChime, primeSound } from "./sound.js";
+import { loadChime, saveChime } from "./storage.js";
+import { sideCard, withSide } from "./side-layout.js";
 import { renderStepStrip, renderVisual } from "./visuals.js";
 
 const APP_TITLE = "Study Coach";
@@ -45,7 +48,8 @@ function renderAboutPanel(method, onReadMore) {
 
 const STATUS_LABEL = { done: "Done", skipped: "Skipped", todo: "" };
 
-function renderStepsPanel(steps, session, onPick) {
+/** Every step of the session with its minutes and whether it is done, skipped or the current one; a press opens that step. */
+function renderStepList(steps, session, onPick) {
   const items = steps.map((step, index) => {
     const isCurrent = index === session.stepIndex;
     const status = isCurrent ? "You are here" : STATUS_LABEL[session.statuses[index]];
@@ -59,8 +63,10 @@ function renderStepsPanel(steps, session, onPick) {
     row.addEventListener("click", () => onPick(index));
     return el("li", {}, [row]);
   });
-  return panel("steps", "All steps", [el("ol", { className: "step-list" }, items)]);
+  return el("ol", { className: "step-list" }, items);
 }
+
+
 
 /** A two-step "are you sure" for ending the session early, so one stray tap cannot end it. */
 function renderFinishEarly(onFinishEarly) {
@@ -134,8 +140,10 @@ function renderFocusNote(note) {
  * onReadMore() (optional) opens the method's in-depth page; onLeave() goes home with the session saved.
  * focus (optional, see renderFocusLine) fits the session to a practised topic; focus.note(stepId) is the weak-ideas
  * box for a step, or null.
+ * wide: the window has room for a side column (see side-layout.js), which then holds the timer and the steps;
+ * otherwise they sit in the page as a timer block and an "All steps" panel.
  */
-export function renderSession({ method, subject, subjectLabel, session, focus = null, onUpdate, onNext, onFinishEarly, onReadMore, onLeave }) {
+export function renderSession({ method, subject, subjectLabel, session, focus = null, onUpdate, onNext, onFinishEarly, onReadMore, onLeave, wide = false }) {
   stopTicking();
   const now = Date.now();
   const steps = session.plan.steps;
@@ -156,17 +164,26 @@ export function renderSession({ method, subject, subjectLabel, session, focus = 
     primary: true,
     onClick: () => {
       const clicked = Date.now();
+      if (!isTimerRunning(session) && loadChime()) primeSound(); // sound is only allowed after a press
       onUpdate(isTimerRunning(session) ? pauseTimer(session, clicked) : startTimer(session, clicked));
     },
   });
   const reset = el("button", { className: "link-btn compact", text: "Reset timer", attrs: { type: "button" } });
   reset.addEventListener("click", () => onUpdate(resetTimer(session)));
+  const chimeBox = el("input", { className: "chime-switch", attrs: { type: "checkbox" } });
+  chimeBox.checked = loadChime();
+  chimeBox.addEventListener("change", () => saveChime(chimeBox.checked));
+  const chimeSwitch = el("label", { className: "chime-label" }, [chimeBox, "Chime when time’s up"]);
 
+  // The chime plays only when the clock is seen reaching 0:00 here, never for a step that was already over when drawn.
+  let counting = isTimerRunning(session) && remainingMs(session, now) > 0;
   function refreshTimer() {
     const left = remainingMs(session, Date.now());
     const full = step.minutes * MINUTE_MS;
     clock.textContent = formatClock(left);
     const finished = left === 0;
+    if (finished && counting && loadChime()) playChime();
+    counting = !finished && isTimerRunning(session);
     const fraction = 1 - left / full;
     strip.update(fraction);
     visual?.update?.(fraction);
@@ -181,7 +198,7 @@ export function renderSession({ method, subject, subjectLabel, session, focus = 
   }
 
   const hasTimer = session.timers[session.stepIndex] !== null;
-  const timerBlock = hasTimer ? [el("div", { className: "timer-block" }, [clock, status, toggle, reset])] : [];
+  const timerParts = [clock, status, toggle, reset, chimeSwitch];
   if (hasTimer) {
     refreshTimer();
     tickHandle = setInterval(refreshTimer, 500);
@@ -194,11 +211,8 @@ export function renderSession({ method, subject, subjectLabel, session, focus = 
   const leave = el("button", { className: "link-btn", text: "Pause and exit (you can resume later)", attrs: { type: "button" } });
   leave.addEventListener("click", onLeave);
 
-  return el("section", { className: "session" }, [
-    el("p", { className: "progress", text: `${method.name}${subjectLabel ? ` for ${subjectLabel}` : ""} · step ${session.stepIndex + 1} of ${steps.length}` }),
-    ...(focus ? [renderFocusLine(focus)] : []),
-    strip.node,
-    el("div", { className: "session-panels" }, [renderAboutPanel(method, onReadMore), renderStepsPanel(steps, session, goTo)]),
+  const progress = el("p", { className: "progress", text: `${method.name}${subjectLabel ? ` for ${subjectLabel}` : ""} · step ${session.stepIndex + 1} of ${steps.length}` });
+  const stepContent = [
     el("h2", { text: step.title }),
     ...renderAdjustedNotes(step),
     ...(visual ? [el("div", { className: "visual-wrap" }, [visual.node])] : []),
@@ -207,8 +221,35 @@ export function renderSession({ method, subject, subjectLabel, session, focus = 
     ...(step.mindset ? [el("div", { className: "step-note mindset" }, [el("p", { className: "mindset-label", text: "How to think about it" }), el("p", { text: step.mindset })])] : []),
     ...(step.example ? [el("p", { className: "step-note example", text: `Example: ${step.example}` })] : []),
     ...(step.tip ? [el("p", { className: "step-note tip", text: `Tip: ${step.tip}` })] : []),
-    ...timerBlock,
+  ];
+  const ending = [
     el("div", { className: "nav-row" }, [back, next]),
     el("div", { className: "session-exits" }, [...(isLastStep ? [] : [skip]), ...renderFinishEarly(onFinishEarly), leave]),
+  ];
+
+  if (wide) {
+    // Only what is used while working through a step goes to the side, and it stays in view: the timer and the steps.
+    // About and the practice line stay in the page, so the timer is the first thing in the side column (2026-11-30).
+    return el("section", { className: "session" }, [withSide([
+      progress,
+      ...(focus ? [renderFocusLine(focus)] : []),
+      strip.node,
+      el("div", { className: "session-panels" }, [renderAboutPanel(method, onReadMore)]),
+      ...stepContent,
+      ...ending,
+    ], {
+      label: `${method.name} session`,
+      keep: [...(hasTimer ? [sideCard("coach", "Timer", timerParts, "side-timer")] : []), sideCard("coach", "Steps", [renderStepList(steps, session, goTo)], "side-steps")],
+    })]);
+  }
+
+  return el("section", { className: "session" }, [
+    progress,
+    ...(focus ? [renderFocusLine(focus)] : []),
+    strip.node,
+    el("div", { className: "session-panels" }, [renderAboutPanel(method, onReadMore), panel("steps", "All steps", [renderStepList(steps, session, goTo)])]),
+    ...stepContent,
+    ...(hasTimer ? [el("div", { className: "timer-block" }, timerParts)] : []),
+    ...ending,
   ]);
 }

@@ -1,0 +1,848 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>Study Coach mockups, round two: the practice set (B) and the topic page (C)</title>
+  <!-- Round two (2026-12-02): the student chose B for the practice set and C for the topic page from practice-topic.html,
+       then asked for B's right half not to sit empty before a question is answered, and for C to be spaced so each part
+       can be taken in without the rest crowding it. Four ways for B, three for C. Built from practice-topic.html.
+       Round one: three layouts each for the Practice tab (a set part-answered, and
+       the form before a set) and a topic's page, at 1000 px and wider. Not part of the app and never published: open it at
+       http://localhost:8123/docs/mockups/practice-topic.html. Colours and fonts are the app's own (styles.css tokens);
+       questions, numbers and names are sample data. -->
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Literata:ital,opsz,wght@0,7..72,400..700;1,7..72,400..600&amp;family=Source+Code+Pro:wght@400;600&amp;family=Source+Sans+3:ital,wght@0,400..700;1,400&amp;display=swap">
+  <style>
+    /* The app's own colour tokens (styles.css), dark first. */
+    :root {
+      color-scheme: dark;
+      --paper: #17151f; --surface: #1e1b29; --surface-2: #221f2f; --ink: #eae7f2; --ink-soft: #a79fbd; --line: #332e44;
+      --accent: #a296e8; --accent-strong: #c3b9f5; --accent-soft: #2b2645;
+      --manila: #e0a94c; --manila-soft: #33270f; --manila-ink: #e0a94c;
+      --danger: #e8837a; --danger-soft: #341c1a; --danger-ink: #f0a39b;
+      --good: #72d39b; --good-soft: #17301f; --good-ink: #72d39b;
+      --teal: #6fd0cf; --teal-soft: #12302f; --teal-ink: #8fe0df;
+      --info: #8dbcf0; --info-soft: #16283a; --info-ink: #8dbcf0;
+      --on-accent: #17151f;
+      --shadow-card: 0 1px 2px rgba(0, 0, 0, 0.45), 0 6px 18px rgba(0, 0, 0, 0.35);
+      --cloud: 0.16;
+      --page-bg: #100e16; --sheet: #1a1824;
+      /* the blue topic folder and the teal practice folder (option C), white type on both */
+      --folder-from: #1d3a5c; --folder-mid: #24507a; --folder-to: #145656;
+      --tealf-from: #103f42; --tealf-mid: #155a5c; --tealf-to: #1d4f6e;
+      --display: "Literata", Georgia, serif; --body: "Source Sans 3", system-ui, sans-serif; --mono: "Source Code Pro", Menlo, monospace;
+    }
+    :root[data-theme="light"] {
+      color-scheme: light;
+      --paper: #f4f3f7; --surface: #ffffff; --surface-2: #fbfaf5; --ink: #211e2b; --ink-soft: #655d78; --line: #dad4e6;
+      --accent: #4c3f91; --accent-strong: #3a2f73; --accent-soft: #ece9f8;
+      --manila: #b0791e; --manila-soft: #f6ead3; --manila-ink: #7a4f0f;
+      --danger: #b8433a; --danger-soft: #fbeae8; --danger-ink: #93342b;
+      --good: #23744a; --good-soft: #e1f2e8; --good-ink: #1a5c39;
+      --teal: #1d7a7a; --teal-soft: #dff1f0; --teal-ink: #155c5c;
+      --info: #2f6a9e; --info-soft: #e4eff8; --info-ink: #1f5280;
+      --on-accent: #ffffff;
+      --shadow-card: 0 1px 2px rgba(32, 28, 46, 0.07), 0 6px 16px rgba(32, 28, 46, 0.06);
+      --cloud: 0.2;
+      --page-bg: #e6e3ee; --sheet: #ffffff;
+      --folder-from: #1f5280; --folder-mid: #2f6a9e; --folder-to: #1d7a7a;
+      --tealf-from: #15605f; --tealf-mid: #1d7a7a; --tealf-to: #26688f;
+    }
+
+    * { box-sizing: border-box; }
+    body { margin: 0; background: var(--page-bg); color: var(--ink); font: 16px/1.5 var(--body); }
+    button { font: inherit; color: inherit; cursor: pointer; }
+
+    /* ---------- the mockup page around the frames ---------- */
+    .page { max-width: 1280px; margin: 0 auto; padding: 32px 20px 90px; }
+    .page > h1 { font: 600 34px/1.2 var(--display); margin: 0 0 8px; }
+    .lede { max-width: 860px; color: var(--ink-soft); margin: 0 0 10px; }
+    .controls { position: sticky; top: 0; z-index: 5; display: flex; flex-wrap: wrap; align-items: center; gap: 10px 16px; padding: 10px 0; background: var(--page-bg); }
+    .seg { display: inline-flex; border: 1px solid var(--line); border-radius: 8px; overflow: hidden; }
+    .seg button { padding: 6px 14px; border: 0; background: var(--surface); font-weight: 600; font-size: 14px; color: var(--ink-soft); }
+    .seg button[aria-pressed="true"] { background: var(--accent); color: var(--on-accent); }
+    .jump { display: flex; gap: 6px; }
+    .jump a { padding: 3px 10px; border-radius: 6px; border: 1px solid var(--line); background: var(--surface); color: var(--ink); font-size: 13px; font-weight: 700; text-decoration: none; }
+    .option { margin-top: 30px; padding: 18px; border-radius: 12px; background: var(--sheet); box-shadow: var(--shadow-card); scroll-margin-top: 70px; }
+    .option-head { display: flex; flex-wrap: wrap; align-items: baseline; gap: 6px 12px; margin-bottom: 4px; }
+    .option-head h2 { font: 600 24px/1.25 var(--display); margin: 0; }
+    .option-head .letter { display: inline-grid; place-items: center; width: 34px; height: 34px; margin-right: 8px; border-radius: 50%; background: var(--accent); color: var(--on-accent); font: 700 17px var(--body); vertical-align: 3px; }
+    .pick { padding: 2px 10px; border-radius: 999px; background: var(--good-soft); color: var(--good-ink); font-size: 13px; font-weight: 700; }
+    .option > .idea { margin: 0 0 12px; color: var(--ink-soft); max-width: 920px; }
+    .frame-bar { display: flex; justify-content: space-between; gap: 10px; margin-bottom: 8px; font-size: 13px; color: var(--ink-soft); }
+    .frame { position: relative; width: 100%; height: 760px; overflow: hidden; border: 1px solid var(--line); border-radius: 10px; background: var(--paper); }
+    .frame > .screen { position: absolute; top: 0; left: 0; transform-origin: 0 0; }
+    .verdict { display: grid; grid-template-columns: 1fr 1fr; gap: 14px 28px; margin-top: 14px; }
+    .verdict h3 { margin: 0 0 4px; font: 700 13px var(--mono); letter-spacing: 0.08em; text-transform: uppercase; }
+    .verdict .plus h3 { color: var(--good-ink); }
+    .verdict .minus h3 { color: var(--danger-ink); }
+    .verdict ul { margin: 0; padding-left: 18px; font-size: 15px; }
+    .verdict li { margin-bottom: 4px; }
+
+    /* ---------- the mini app inside each frame (scoped to .screen) ---------- */
+    .screen { overflow-y: auto; overflow-x: hidden; background: var(--paper); color: var(--ink); }
+    .screen .sky { position: sticky; top: 0; height: 0; z-index: 0; }
+    .screen .sky-inner { position: absolute; top: 0; left: 0; width: 100%; height: 900px; overflow: hidden; pointer-events: none; }
+    .screen .cloud { position: absolute; width: 620px; height: 620px; border-radius: 50%; background: radial-gradient(circle, var(--c) 0%, transparent 68%); opacity: var(--cloud); }
+    .screen .mote { position: absolute; width: 4px; height: 4px; border-radius: 50%; background: var(--c); opacity: 0.6; box-shadow: 0 0 8px var(--c); }
+    .app { position: relative; z-index: 1; max-width: 1180px; margin: 0 auto; padding: 28px 28px 70px; display: flex; flex-direction: column; gap: 20px; }
+    .masthead { position: relative; display: flex; justify-content: space-between; align-items: flex-end; gap: 20px; padding-bottom: 18px; }
+    .masthead::after { content: ""; position: absolute; inset: auto 0 0 0; height: 3px; border-radius: 3px; background: linear-gradient(90deg, var(--accent), var(--manila)); }
+    .eyebrow { margin: 0 0 6px; font: 12px var(--mono); letter-spacing: 0.14em; text-transform: uppercase; color: var(--accent); }
+    .masthead h1 { margin: 0; font: 600 40px/1.15 var(--display); }
+    .tagline { margin: 8px 0 0; color: var(--ink-soft); }
+    .masthead svg { flex: none; width: 104px; height: 74px; }
+
+    [data-kind="coach"] { --hue: var(--accent); --hue-soft: var(--accent-soft); --hue-ink: var(--accent-strong); }
+    [data-kind="library"] { --hue: var(--info); --hue-soft: var(--info-soft); --hue-ink: var(--info-ink); }
+    [data-kind="good"] { --hue: var(--good); --hue-soft: var(--good-soft); --hue-ink: var(--good-ink); }
+    [data-kind="history"] { --hue: var(--manila); --hue-soft: var(--manila-soft); --hue-ink: var(--manila-ink); }
+    [data-kind="practice"] { --hue: var(--teal); --hue-soft: var(--teal-soft); --hue-ink: var(--teal-ink); }
+    [data-kind="miss"] { --hue: var(--danger); --hue-soft: var(--danger-soft); --hue-ink: var(--danger-ink); }
+
+    .tabs { display: flex; gap: 8px; margin-top: -6px; }
+    .tab { min-height: 44px; padding: 8px 16px; background: none; border: 1px solid transparent; border-bottom: 3px solid var(--hue); border-radius: 8px 8px 0 0; font-weight: 600; color: var(--ink-soft); }
+    .tab.on { color: var(--hue-ink); background: var(--hue-soft); border-color: var(--hue); }
+    .card { padding: 14px 16px; background: var(--surface); border: 1px solid var(--line); border-top: 3px solid var(--hue, var(--accent)); border-radius: 10px; box-shadow: var(--shadow-card); }
+    .card > h3 { margin: 0 0 6px; font: 600 19px/1.3 var(--display); color: var(--hue-ink, var(--ink)); }
+    .soft { color: var(--ink-soft); }
+    .small { font-size: 14px; }
+    .tiny { font-size: 13px; }
+    .mono { font-family: var(--mono); }
+    .btn { display: inline-flex; align-items: center; justify-content: center; gap: 6px; min-height: 38px; padding: 6px 14px; border-radius: 8px; border: 1px solid var(--line); background: var(--surface); font-weight: 600; font-size: 14.5px; white-space: nowrap; }
+    .btn.primary { background: var(--accent); border-color: var(--accent); color: var(--on-accent); }
+    .btn.teal { background: var(--teal); border-color: var(--teal); color: var(--on-accent); }
+    .btn.quiet { min-height: 32px; padding: 3px 10px; font-size: 13px; }
+    .btn.block { width: 100%; }
+    .stack { display: flex; flex-direction: column; gap: 14px; }
+    .row { display: flex; align-items: center; gap: 8px; flex-wrap: wrap; }
+
+    /* Practice heading and its Practise / Your stats switch */
+    .ph h2 { margin: 0; font: 600 26px/1.2 var(--display); }
+    .ph p { margin: 4px 0 10px; color: var(--ink-soft); max-width: 640px; }
+    .switch2 { display: inline-flex; border: 1px solid var(--teal); border-radius: 8px; overflow: hidden; }
+    .switch2 span { padding: 6px 14px; font-weight: 600; font-size: 14px; color: var(--ink-soft); }
+    .switch2 span.on { background: var(--teal); color: var(--on-accent); }
+
+    /* the adjust bar: fields, then rows of chips */
+    .adjust { padding: 14px 16px; background: color-mix(in srgb, var(--teal-soft) 80%, var(--surface)); border: 1px solid var(--teal); border-top-width: 3px; border-radius: 10px; }
+    .fields { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 10px 14px; }
+    .field label { display: flex; align-items: center; gap: 6px; font-size: 13px; font-weight: 700; margin-bottom: 4px; }
+    .field label i { display: inline-grid; place-items: center; width: 22px; height: 22px; border-radius: 50%; border: 1px solid var(--hue); color: var(--hue-ink); font-style: normal; font-size: 11px; }
+    .input { min-height: 38px; padding: 7px 10px; border: 1px solid var(--line); border-radius: 8px; background: var(--surface); font-size: 14.5px; }
+    .input.ph-text { color: var(--ink-soft); }
+    .input.tall { min-height: 74px; }
+    .chips { display: flex; flex-wrap: wrap; align-items: center; gap: 6px; }
+    .chips > b { width: 84px; font-size: 13.5px; }
+    .chip { padding: 5px 11px; border-radius: 7px; border: 1px solid var(--line); background: var(--surface); font-size: 13.5px; font-weight: 600; }
+    .chip.on { background: var(--teal); border-color: var(--teal); color: var(--on-accent); }
+    .adjust hr { border: 0; border-top: 1px solid var(--line); margin: 12px 0; }
+    .adjust .chips + .chips { margin-top: 8px; }
+
+    /* How you're doing: an idea per row with a meter */
+    .meter { height: 6px; border-radius: 4px; background: var(--line); overflow: hidden; }
+    .meter i { display: block; height: 100%; border-radius: 4px; background: var(--teal); }
+    .doing-row { display: grid; grid-template-columns: minmax(0, 1fr) 90px auto; align-items: center; gap: 10px; padding: 6px 0; border-top: 1px solid var(--line); font-size: 14px; }
+    .doing-row:first-of-type { border-top: 0; }
+    .tagw { font-size: 12.5px; font-weight: 700; }
+    .tagw.work { color: var(--manila-ink); }
+    .tagw.solid { color: var(--good-ink); }
+
+    /* a question card, as today */
+    .q { position: relative; padding: 14px 16px 16px; background: var(--surface); border: 1px solid var(--line); border-top: 3px solid var(--qhue, var(--teal)); border-radius: 10px; box-shadow: var(--shadow-card); scroll-margin-top: 16px; }
+    .q[data-r="right"] { --qhue: var(--good); }
+    .q[data-r="miss"] { --qhue: var(--danger); }
+    .q[data-r="part"] { --qhue: var(--manila); }
+    .q[data-r="open"] { --qhue: var(--line); }
+    .q-top { display: flex; justify-content: space-between; align-items: flex-start; gap: 10px; }
+    .q-cat { font-size: 12.5px; color: var(--ink-soft); }
+    .q-idea { display: inline-block; margin: 3px 0 2px; padding: 2px 8px; border-left: 3px solid var(--teal); background: var(--teal-soft); color: var(--teal-ink); font-size: 13px; font-weight: 700; }
+    .q-kind { font-size: 12.5px; color: var(--ink-soft); }
+    .q-tools { display: flex; gap: 6px; }
+    .q-tools .btn { min-height: 28px; padding: 2px 9px; font-size: 12.5px; }
+    .q-prompt { margin: 10px 0 10px; font: 500 19px/1.4 var(--display); }
+    .code { margin: 0 0 10px; padding: 10px 12px; border: 1px solid var(--line); border-radius: 8px; background: var(--surface-2); font: 14px/1.5 var(--mono); white-space: pre; }
+    .choice { padding: 9px 12px; margin-bottom: 7px; border: 1px solid var(--line); border-radius: 8px; background: var(--surface-2); font-size: 15px; }
+    .choice.right { border-color: var(--good); background: var(--good-soft); color: var(--good-ink); }
+    .choice.wrong { border-color: var(--manila); background: var(--manila-soft); color: var(--manila-ink); }
+    .verdict-line { margin: 6px 0 4px; font-size: 15px; }
+    .verdict-line b.r { color: var(--good-ink); }
+    .verdict-line b.m { color: var(--manila-ink); }
+    .q p.expl { margin: 0; font-size: 15px; }
+    .q .link { margin-top: 6px; font-size: 13.5px; font-weight: 600; color: var(--teal-ink); }
+    .typed { min-height: 64px; padding: 8px 10px; border: 1px solid var(--line); border-radius: 8px; background: var(--surface-2); font-size: 14.5px; }
+    .flabel { margin: 0 0 4px; font-size: 13px; font-weight: 700; }
+    .checked { margin-top: 10px; padding: 9px 12px; border-left: 3px solid var(--teal); background: var(--surface-2); border-radius: 0 8px 8px 0; font-size: 14px; }
+    .checked .h { color: var(--teal-ink); font-weight: 700; font-size: 13px; }
+    .checked .k { display: flex; gap: 8px; padding: 2px 0; }
+    .checked .k.no { color: var(--ink-soft); }
+    .model { margin-top: 10px; padding: 10px 12px; border-radius: 8px; background: var(--good-soft); font-size: 14.5px; }
+    .model p { margin: 0 0 6px; }
+    .model p:last-child { margin: 0; }
+    .ai { margin-top: 10px; padding: 10px 12px; border-left: 3px solid var(--accent); border-radius: 0 8px 8px 0; background: var(--surface-2); font-size: 14px; }
+    .ai .h { color: var(--accent-strong); font-weight: 700; }
+    .ai dl { display: grid; grid-template-columns: 100px 1fr; gap: 4px 12px; margin: 6px 0 0; }
+    .ai dt { color: var(--ink-soft); font-size: 13px; }
+    .ai dd { margin: 0; }
+    .grade { margin-top: 10px; }
+    .grade .chip.on { background: var(--teal); }
+    .added { font-size: 12.5px; font-style: italic; color: var(--ink-soft); margin: 0 0 4px; }
+    .set-head h3 { margin: 0; font: 600 23px/1.2 var(--display); }
+    .set-head p { margin: 2px 0 0; font-size: 13.5px; color: var(--ink-soft); }
+    .set-head .count { font: 600 13px var(--mono); color: var(--ink-soft); margin-top: 4px; }
+
+    /* ===== Practice A: the side column ===== */
+    .split { display: grid; grid-template-columns: minmax(0, 1fr) 320px; gap: 26px; align-items: start; }
+    .side { display: flex; flex-direction: column; gap: 14px; align-self: stretch; }
+    .side .keep { position: sticky; top: 16px; display: flex; flex-direction: column; gap: 14px; }
+    /* the set as a row of small index cards, one per question, each in its result's colour */
+    .deck { display: flex; gap: 6px; margin: 4px 0 10px; }
+    .deck a { position: relative; flex: 1; height: 50px; border: 1px solid var(--dhue, var(--line)); border-radius: 3px 8px 6px 6px; background: color-mix(in srgb, var(--dhue, var(--line)) 18%, var(--surface)); display: grid; place-items: center; font: 600 12px var(--mono); color: var(--ink-soft); cursor: pointer; }
+    .deck a::before { content: ""; position: absolute; top: -6px; left: -1px; width: 52%; height: 7px; border: 1px solid var(--dhue, var(--line)); border-bottom: 0; border-radius: 4px 4px 0 0; background: inherit; }
+    .deck a b { font-size: 15px; color: var(--dhue-ink, var(--ink-soft)); }
+    .deck a.here { outline: 2px solid var(--teal); outline-offset: 2px; }
+    [data-r="right"] { --dhue: var(--good); --dhue-ink: var(--good-ink); }
+    [data-r="miss"] { --dhue: var(--danger); --dhue-ink: var(--danger-ink); }
+    [data-r="part"] { --dhue: var(--manila); --dhue-ink: var(--manila-ink); }
+    .jumplist a { display: grid; grid-template-columns: 18px 1fr auto; gap: 8px; align-items: baseline; padding: 5px 8px; border-left: 3px solid transparent; font-size: 14px; color: var(--ink); text-decoration: none; cursor: pointer; }
+    .jumplist a.here { border-left-color: var(--teal); background: var(--teal-soft); }
+    .jumplist a span:last-child { font-size: 12.5px; color: var(--ink-soft); }
+    .mark { font-weight: 700; }
+    .mark.r { color: var(--good-ink); }
+    .mark.m { color: var(--danger-ink); }
+    .mark.p { color: var(--manila-ink); }
+    .mark.o { color: var(--ink-soft); }
+
+    /* ===== Practice B: the answer beside the question ===== */
+    .ribbon { display: flex; align-items: flex-end; gap: 4px; margin-top: 12px; border-bottom: 2px solid var(--line); }
+    .ribbon a { position: relative; flex: 0 1 auto; min-width: 0; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; display: block; align-items: center; gap: 8px; padding: 7px 14px 6px; border: 1px solid var(--line); border-bottom: 0; border-radius: 8px 8px 0 0; background: var(--surface); font-size: 13.5px; font-weight: 600; color: var(--ink-soft); cursor: pointer; text-decoration: none; }
+    .ribbon a .mark { margin-right: 6px; }
+    .ribbon a::after { content: ""; position: absolute; left: 0; right: 0; bottom: 0; height: 3px; background: var(--dhue, var(--line)); }
+    .ribbon a.here { color: var(--ink); background: var(--surface-2); }
+    .ribbon .score { margin-left: auto; padding-bottom: 8px; font: 600 13px var(--mono); color: var(--ink-soft); }
+    .doing-strip { display: grid; grid-template-columns: auto repeat(4, minmax(0, 1fr)); gap: 18px; align-items: center; padding: 12px 16px; }
+    .doing-strip .cell b { display: block; font-size: 14px; }
+    .doing-strip .cell .meter { margin: 5px 0 3px; }
+    .doing-strip .cell span { font-size: 12.5px; color: var(--ink-soft); }
+    .adjust.wide .fields { grid-template-columns: 1fr 1.2fr 1fr 1.6fr; }
+    .adjust.wide .chips-line { display: flex; flex-wrap: wrap; gap: 8px 22px; align-items: center; margin-top: 12px; }
+    .adjust.wide .chips-line .chips > b { width: auto; margin-right: 4px; }
+    .qb { display: grid; grid-template-columns: minmax(0, 1fr) minmax(0, 1fr); padding: 0; }
+    .qb > div { padding: 14px 18px 16px; }
+    .qb .ask { border-right: 1px dashed var(--line); }
+    .qb .ans { background: color-mix(in srgb, var(--surface-2) 60%, var(--surface)); border-radius: 0 10px 10px 0; }
+    .qb .ans > :first-child { margin-top: 0; }
+    .ans-label { margin: 0 0 8px; font: 600 11.5px var(--mono); letter-spacing: 0.12em; text-transform: uppercase; color: var(--ink-soft); }
+    .ans-wait { display: grid; place-items: center; height: 100%; min-height: 160px; text-align: center; color: var(--ink-soft); font-size: 14px; }
+    .ans-wait svg { width: 86px; height: 60px; margin-bottom: 6px; opacity: 0.85; }
+    .qb .q-tab { position: absolute; top: -27px; left: 14px; padding: 4px 12px 3px; border: 1px solid var(--line); border-bottom: 0; border-radius: 8px 8px 0 0; background: var(--surface); font: 600 12px var(--mono); letter-spacing: 0.06em; color: var(--ink-soft); }
+    .qb .q-tab b { color: var(--dhue-ink, var(--ink-soft)); }
+    .qlist-b { display: flex; flex-direction: column; gap: 42px; margin-top: 30px; }
+    .compare { display: grid; grid-template-columns: 1fr 1fr; gap: 10px; }
+    .compare .typed { min-height: 0; }
+
+    /* ===== Practice C: a teal folder at the top, one reading column ===== */
+    .tfolder { position: relative; margin-top: 26px; padding: 20px 22px 16px; color: #fff; background: linear-gradient(135deg, var(--tealf-from), var(--tealf-mid) 50%, var(--tealf-to)); border-radius: 4px 14px 14px; box-shadow: var(--shadow-card); }
+    .tfolder .ftab { position: absolute; bottom: 100%; left: 0; padding: 5px 16px 3px; font: 600 12px var(--mono); letter-spacing: 0.16em; text-transform: uppercase; background: var(--tealf-from); border-radius: 8px 8px 0 0; }
+    .tfolder h3 { margin: 0; font: 600 28px/1.15 var(--display); }
+    .tfolder .sub { margin: 2px 0 0; font-size: 14px; opacity: 0.88; }
+    .tfolder-grid { display: grid; grid-template-columns: minmax(0, 1.25fr) minmax(0, 1fr); gap: 26px; margin-top: 14px; }
+    .tfolder .trail-svg { width: 100%; max-width: 460px; height: auto; display: block; }
+    .tfolder .trail-svg text { font: 600 11px var(--body); fill: rgba(255, 255, 255, 0.85); text-anchor: middle; }
+    .tfolder .mini-doing .doing-row { border-top-color: rgba(255, 255, 255, 0.16); font-size: 13.5px; grid-template-columns: minmax(0, 1fr) 70px auto; padding: 5px 0; }
+    .tfolder .mini-doing .meter { background: rgba(255, 255, 255, 0.18); }
+    .tfolder .mini-doing .meter i { background: #9ff2ef; }
+    .tfolder .mini-doing .tagw.work { color: #ffd27a; }
+    .tfolder .mini-doing .tagw.solid { color: #8ff0b5; }
+    .tfolder .fold-label { margin: 0 0 4px; font-size: 13px; font-weight: 600; opacity: 0.9; }
+    .tfolder .adjust-in { display: flex; flex-wrap: wrap; align-items: center; gap: 8px 10px; margin-top: 14px; padding-top: 12px; border-top: 1px solid rgba(255, 255, 255, 0.18); font-size: 13.5px; }
+    .tfolder .pill { padding: 4px 11px; border-radius: 999px; background: rgba(255, 255, 255, 0.12); border: 1px solid rgba(255, 255, 255, 0.28); font-weight: 600; }
+    .tfolder .btn.on-folder { min-height: 34px; color: #fff; background: rgba(255, 255, 255, 0.1); border-color: rgba(255, 255, 255, 0.5); }
+    .tfolder .btn.on-folder.solid { background: #fff; color: #10403f; border-color: #fff; }
+    .reading { width: 100%; max-width: 780px; margin: 0 auto; display: flex; flex-direction: column; gap: 18px; }
+    .reading .q { border-top: 0; border-left: 4px solid var(--qhue); border-radius: 4px 10px 10px 4px; }
+
+    /* the form before a set, per option */
+    .form-two { display: grid; grid-template-columns: minmax(0, 1.15fr) minmax(0, 1fr); gap: 0; padding: 0; }
+    .form-two > div { padding: 16px 18px; }
+    .form-two > div + div { border-left: 1px dashed var(--line); }
+    .form-two h4, .form-col h4 { margin: 0 0 10px; font: 600 16px var(--display); color: var(--teal-ink); }
+    .opt-row { display: grid; grid-template-columns: 20px 1fr; gap: 8px; padding: 6px 0; font-size: 14px; }
+    .opt-row .box { width: 18px; height: 18px; margin-top: 2px; border-radius: 4px; border: 1.5px solid var(--teal); background: var(--teal); }
+    .opt-row .box.off { background: transparent; }
+    .opt-row span { color: var(--ink-soft); font-size: 13px; display: block; }
+    .notice { font-size: 13px; color: var(--ink-soft); margin: 10px 0 0; }
+    .recent a { display: grid; grid-template-columns: 1fr auto; gap: 2px 10px; padding: 8px 10px; border-left: 3px solid var(--teal); border-radius: 0 6px 6px 0; background: var(--surface-2); margin-bottom: 6px; font-size: 14px; text-decoration: none; color: var(--ink); }
+    .recent a span { font-size: 12.5px; color: var(--ink-soft); }
+
+    /* ---------- topic pages ---------- */
+    .trailbar { display: flex; align-items: center; gap: 10px; font-size: 15px; }
+    .trailbar .here { font-weight: 700; color: var(--info-ink); }
+    .timerow { display: flex; align-items: center; gap: 8px; }
+    .timerow b { font-size: 13px; color: var(--manila-ink); margin-right: 4px; }
+    .timerow .chip.on { background: transparent; border-color: var(--manila); color: var(--manila-ink); }
+    .folder { position: relative; margin-top: 26px; padding: 18px 20px 14px; color: #fff; background: linear-gradient(135deg, var(--folder-from), var(--folder-mid) 45%, var(--folder-to)); border-radius: 4px 14px 14px; box-shadow: var(--shadow-card); }
+    .folder .ftab { position: absolute; bottom: 100%; left: 0; padding: 5px 16px 3px; font: 600 12px var(--mono); letter-spacing: 0.16em; text-transform: uppercase; background: var(--folder-from); border-radius: 8px 8px 0 0; }
+    .folder h3 { margin: 0; font: 600 27px/1.15 var(--display); }
+    .folder .sub { margin: 2px 0 0; font-size: 14px; opacity: 0.88; }
+    .folder .btn.rename { margin-top: 8px; min-height: 30px; padding: 2px 11px; font-size: 13px; color: #fff; background: rgba(255, 255, 255, 0.1); border-color: rgba(255, 255, 255, 0.45); }
+    .fcards { position: absolute; inset: 0; overflow: hidden; border-radius: inherit; pointer-events: none; }
+    .fcards i { position: absolute; width: 64px; height: 44px; background: rgba(255, 255, 255, 0.08); border: 1px solid rgba(255, 255, 255, 0.16); border-radius: 6px; }
+    .fcards i:first-child { top: 16px; right: 22px; rotate: 8deg; }
+    .fcards i:last-child { top: 44px; right: 82px; width: 52px; height: 36px; rotate: -6deg; }
+    .folder > :not(.ftab, .fcards) { position: relative; }
+    .ring { width: 96px; height: 96px; flex: none; }
+    .ring circle { fill: none; stroke-width: 4.5; }
+    .ring .track { stroke: rgba(255, 255, 255, 0.18); }
+    .ring .val { stroke: #ffd27a; stroke-linecap: round; transform: rotate(-90deg); transform-origin: center; transform-box: fill-box; }
+    .ring.good .val { stroke: #8ff0b5; }
+    .ring text { fill: #fff; font: 700 9px var(--display); text-anchor: middle; dominant-baseline: central; }
+    .fnums { display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)); gap: 8px; }
+    .fnum { padding: 7px 9px; background: rgba(255, 255, 255, 0.1); border-radius: 8px; }
+    .fnum b { display: block; font: 700 22px/1.1 var(--display); }
+    .fnum span { font-size: 12.5px; opacity: 0.88; }
+    .trend { display: inline-flex; gap: 6px; margin-top: 12px; padding: 5px 12px; font-size: 13.5px; background: rgba(255, 255, 255, 0.14); border-radius: 12px; }
+    .trend b { color: #8ff0b5; }
+    .weeks svg { display: block; width: 100%; height: auto; overflow: visible; }
+    .weeks .grid { stroke: rgba(255, 255, 255, 0.16); stroke-dasharray: 2 4; }
+    .weeks .line { fill: none; stroke: #fff; stroke-width: 2.2; stroke-linecap: round; stroke-linejoin: round; }
+    .weeks .dot { fill: var(--folder-mid); stroke: #fff; stroke-width: 2; }
+    .weeks .v { fill: rgba(255, 255, 255, 0.92); font: 600 11px var(--body); text-anchor: middle; }
+    .weeks .n { fill: rgba(255, 255, 255, 0.62); font: 600 10px var(--mono); text-anchor: middle; }
+    .weeks-title { margin: 0 0 4px; font-size: 13px; font-weight: 600; opacity: 0.92; }
+    .weeks-ends { display: flex; justify-content: space-between; font-size: 12px; opacity: 0.82; }
+    .duo { display: grid; grid-template-columns: 1fr 1fr; gap: 10px; }
+    .area { display: flex; gap: 10px; align-items: flex-start; padding: 11px 12px; background: var(--area-soft); border: 1px solid var(--area); border-radius: 10px; }
+    .area.best { --area: var(--good); --area-soft: var(--good-soft); --area-ink: var(--good-ink); }
+    .area.worst { --area: var(--danger); --area-soft: var(--danger-soft); --area-ink: var(--danger-ink); }
+    .area i { display: grid; place-items: center; flex: none; width: 32px; height: 32px; border-radius: 50%; border: 1px solid var(--area); background: var(--surface); color: var(--area-ink); font-style: normal; font-size: 14px; }
+    .area .t { margin: 0; font: 700 14.5px var(--display); color: var(--area-ink); }
+    .area .nm { margin: 1px 0 0; font-weight: 600; font-size: 14.5px; }
+    .area .fg { margin: 1px 0 0; font-size: 13px; color: var(--ink-soft); }
+    .note { padding: 14px 16px; background: var(--manila-soft); border: 1px dashed var(--manila); border-radius: 10px; }
+    .note h3 { margin: 0 0 4px; font: 600 19px var(--display); color: var(--manila-ink); }
+    .note li { display: grid; grid-template-columns: minmax(0, 1fr) auto; gap: 2px 10px; padding: 7px 0; border-bottom: 1px dashed color-mix(in srgb, var(--manila) 45%, transparent); font-size: 14.5px; }
+    .note ul { list-style: none; margin: 6px 0 0; padding: 0; }
+    .note .marks { grid-column: 1 / -1; font-size: 13px; letter-spacing: 2px; }
+    .marks .r { color: var(--good-ink); }
+    .marks .m { color: var(--danger-ink); }
+    .marks .p { color: var(--manila-ink); }
+    .sec { padding: 14px 16px; background: var(--surface); border: 1px solid var(--line); border-top: 3px solid var(--hue); border-radius: 10px; box-shadow: var(--shadow-card); }
+    .sec > h3 { margin: 0 0 2px; font: 600 19px var(--display); color: var(--hue-ink); }
+    .sec > p { margin: 0 0 8px; font-size: 13.5px; color: var(--ink-soft); }
+    table { width: 100%; border-collapse: collapse; font-size: 14px; }
+    th { text-align: left; font-size: 12.5px; font-weight: 600; color: var(--ink-soft); padding: 6px 8px; border-bottom: 1px solid var(--line); }
+    td { padding: 8px 8px; border-bottom: 1px solid var(--line); }
+    td .sub2 { display: block; font-size: 12px; color: var(--ink-soft); }
+    .pct { display: inline-flex; align-items: center; gap: 8px; font: 600 13px var(--mono); }
+    .pct .meter { width: 54px; }
+    .pct.good .meter i { background: var(--good); }
+    .pct.mid .meter i { background: var(--manila); }
+    .pct.low .meter i { background: var(--danger); }
+    .badge { display: inline-block; min-width: 46px; padding: 1px 8px; border-radius: 999px; text-align: center; font: 600 12.5px var(--mono); background: var(--hue-soft); color: var(--hue-ink); border: 1px solid var(--hue); }
+
+    /* Topic A: the folder spread across, the side column */
+    .folder.spread .fgrid { display: grid; grid-template-columns: minmax(0, 1fr) minmax(0, 1fr); gap: 26px; margin-top: 12px; align-items: start; }
+    .folder .ringrow { display: flex; gap: 16px; align-items: center; }
+    .folder .ringrow > div { flex: 1; min-width: 0; }
+    .folder .range { margin: 0 0 6px; font-size: 13.5px; opacity: 0.92; }
+    .two { display: grid; grid-template-columns: repeat(auto-fit, minmax(330px, 1fr)); gap: 14px; } /* side by side when there is room, stacked at 1000 px */
+
+    /* Topic B: a board of cards */
+    .board { display: grid; grid-template-columns: repeat(12, minmax(0, 1fr)); gap: 16px; }
+    .s7 { grid-column: span 7; } .s5 { grid-column: span 5; } .s6 { grid-column: span 6; } .s12 { grid-column: span 12; } .s4 { grid-column: span 4; } .s8 { grid-column: span 8; }
+    .folder.board-head .bgrid { display: grid; grid-template-columns: auto minmax(0, 1fr) minmax(0, 1.1fr); gap: 22px; align-items: center; margin-top: 12px; }
+    .folder .fnums.two-by { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+    .bars .bar { display: grid; grid-template-columns: 120px minmax(0, 1fr) 48px; align-items: center; gap: 10px; padding: 7px 0; font-size: 14px; }
+    .bars .track { height: 12px; border-radius: 6px; background: var(--line); overflow: hidden; display: flex; }
+    .bars .track i { display: block; height: 100%; }
+    .bars .track i.r { background: var(--good); }
+    .bars .track i.p { background: var(--manila); }
+    .bars .track i.m { background: var(--danger); opacity: 0.75; }
+    .bars .bar b { font: 600 13px var(--mono); text-align: right; }
+    .key { display: flex; gap: 14px; font-size: 12.5px; color: var(--ink-soft); margin-top: 4px; }
+    .key i { display: inline-block; width: 10px; height: 10px; border-radius: 3px; margin-right: 5px; vertical-align: -1px; }
+    .stairs svg { display: block; width: 100%; height: auto; }
+    .stairs .step-r { fill: var(--good-soft); stroke: var(--good); }
+    .stairs .step-m { fill: var(--manila-soft); stroke: var(--manila); }
+    .stairs .step-l { fill: var(--danger-soft); stroke: var(--danger); }
+    .stairs text { font: 600 12px var(--body); fill: var(--ink-soft); text-anchor: middle; }
+    .stairs text.big { font: 700 20px var(--display); fill: var(--ink); }
+
+    /* Topic C: the idea drawer */
+    .folder.slim { padding: 14px 20px; }
+    .folder.slim .fcards { display: none; } /* the drifting cards would sit on the short weekly line */
+    .folder.slim .slimrow { display: grid; grid-template-columns: minmax(0, 1fr) auto minmax(0, 1.3fr) 220px; gap: 22px; align-items: center; }
+    .folder.slim .ring { width: 72px; height: 72px; }
+    .folder.slim .fnums { grid-template-columns: repeat(4, minmax(0, 1fr)); }
+    .folder.slim .fnum b { font-size: 19px; }
+    .spark { width: 100%; height: 54px; display: block; overflow: visible; }
+    .spark .line { fill: none; stroke: #fff; stroke-width: 2; stroke-linejoin: round; stroke-linecap: round; }
+    .spark .dot { fill: #fff; }
+    .spark text { font: 600 10.5px var(--body); fill: rgba(255, 255, 255, 0.8); }
+    .drawer-head { display: flex; align-items: baseline; justify-content: space-between; gap: 10px; margin-bottom: 14px; }
+    .drawer-head h3 { margin: 0; font: 600 22px var(--display); }
+    .drawer { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 16px; align-items: start; }
+    .divider { position: relative; padding: 12px 12px 12px; margin-top: 22px; border-radius: 4px 10px 10px 10px; background: color-mix(in srgb, var(--hue-soft) 70%, var(--surface)); border: 1px solid var(--hue); }
+    .divider .dtab { position: absolute; bottom: 100%; left: -1px; max-width: 90%; padding: 4px 12px 3px; border: 1px solid var(--hue); border-bottom: 0; border-radius: 8px 8px 0 0; background: color-mix(in srgb, var(--hue-soft) 70%, var(--surface)); font-size: 13px; font-weight: 700; color: var(--hue-ink); white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+    .divider .dsum { display: flex; justify-content: space-between; font-size: 12.5px; color: var(--ink-soft); margin: 0 2px 8px; }
+    .icard { position: relative; padding: 10px 12px 9px; margin-top: 8px; background: var(--surface); border: 1px solid var(--line); border-radius: 6px; box-shadow: 0 1px 2px rgba(0, 0, 0, 0.12); background-image: repeating-linear-gradient(to bottom, transparent 0 25px, color-mix(in srgb, var(--info) 14%, transparent) 25px 26px); background-position: 0 34px; background-repeat: no-repeat; background-size: 100% 52px; }
+    .icard::before { content: ""; position: absolute; left: 0; top: 0; bottom: 0; width: 3px; border-radius: 6px 0 0 6px; background: var(--ihue); }
+    .icard.low { --ihue: var(--danger); }
+    .icard.mid { --ihue: var(--manila); }
+    .icard.good { --ihue: var(--good); }
+    .icard .nm { display: flex; justify-content: space-between; gap: 8px; font-weight: 700; font-size: 14.5px; }
+    .icard .nm .pc { font: 600 13px var(--mono); color: var(--ihue); }
+    .icard .meta { display: flex; justify-content: space-between; margin-top: 6px; font-size: 12.5px; color: var(--ink-soft); }
+    .icard .marks { letter-spacing: 2px; }
+    .side-mini .bars .bar { grid-template-columns: 96px minmax(0, 1fr) 40px; font-size: 13px; padding: 5px 0; }
+
+    /* ===== round two ===== */
+    .typed.ph-typed { color: var(--ink-soft); }
+    .qb .ans.ans-open { display: flex; flex-direction: column; }
+    .hint-foot { margin: auto 0 0; padding-top: 14px; }
+    /* hint cards: face down they show a patterned back; turned over, a ruled index card with the hint on its lines */
+    .hints { display: flex; flex-direction: column; gap: 12px; }
+    .hint { position: relative; display: block; width: 100%; text-align: left; border-radius: 4px 10px 8px 8px; }
+    .hint .hn { display: block; font: 600 11.5px var(--mono); letter-spacing: 0.1em; text-transform: uppercase; }
+    .hint.closed { min-height: 74px; padding: 12px 14px; border: 1px solid var(--teal); color: var(--teal-ink); rotate: var(--tilt, 0deg);
+      background: repeating-linear-gradient(135deg, color-mix(in srgb, var(--teal) 9%, var(--surface)) 0 8px, color-mix(in srgb, var(--teal) 16%, var(--surface)) 8px 16px); }
+    .hint.closed .turn { position: absolute; right: 12px; bottom: 10px; padding: 3px 10px; border-radius: 999px; background: var(--surface); border: 1px solid var(--teal); font-size: 12.5px; font-weight: 700; }
+    .hint.open { padding: 10px 14px 12px; border: 1px solid var(--line); border-top: 3px solid var(--teal); background: var(--surface);
+      background-image: repeating-linear-gradient(to bottom, transparent 0 23px, color-mix(in srgb, var(--info) 16%, transparent) 23px 24px); background-position: 0 30px; }
+    .hint.open .hn { color: var(--teal-ink); }
+    .hint.open p { margin: 4px 0 0; font: 500 16px/24px var(--display); }
+    .hints.compact .hint.closed { min-height: 56px; }
+    /* on their own in the half, the face-down cards grow with the question beside them, within limits */
+    .ans-open > .hints { flex: 1; }
+    .ans-open > .hints .hint { flex: 1 1 0; min-height: 70px; max-height: 150px; }
+    /* the record on this idea */
+    .rec-big { margin: 0 0 8px; font: 500 18px/1.35 var(--display); }
+    .rec-big b { font-weight: 700; color: var(--teal-ink); }
+    .meter.big { height: 9px; }
+    .ans-cards { display: grid; grid-template-columns: repeat(5, minmax(0, 1fr)); gap: 8px; margin-top: 14px; }
+    .ac { position: relative; display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 2px; height: 66px; border: 1px solid var(--dhue, var(--line)); border-radius: 3px 8px 6px 6px; background: color-mix(in srgb, var(--dhue, var(--line)) 16%, var(--surface)); }
+    .ac::before { content: ""; position: absolute; top: -6px; left: -1px; width: 50%; height: 7px; border: 1px solid var(--dhue, var(--line)); border-bottom: 0; border-radius: 4px 4px 0 0; background: inherit; }
+    .ac b { font-size: 18px; color: var(--dhue-ink); }
+    .ac small { font-size: 11px; color: var(--ink-soft); }
+    .ac.empty { border-style: dashed; background: transparent; }
+    .ac.empty::before { border-style: dashed; background: var(--surface-2); }
+    .rec-marks .marks { margin-left: 6px; letter-spacing: 3px; font-size: 15px; }
+    .rec-dl { display: grid; grid-template-columns: 110px 1fr; gap: 6px 12px; margin: 0; padding-top: 10px; border-top: 1px dashed var(--line); font-size: 14px; }
+    .rec-dl dt { color: var(--ink-soft); font-size: 13px; }
+    .rec-dl dd { margin: 0; }
+    .rec-line { display: flex; justify-content: space-between; gap: 10px; flex-wrap: wrap; margin-bottom: 7px; font-size: 14px; }
+    .rec-line .marks { margin-left: 4px; letter-spacing: 2px; }
+    /* D: one whole card until answered */
+    .q.whole { border-top: 3px solid var(--line); }
+    .q.whole .q-tab { position: absolute; top: -27px; left: 14px; padding: 4px 12px 3px; border: 1px solid var(--line); border-bottom: 0; border-radius: 8px 8px 0 0; background: var(--surface); font: 600 12px var(--mono); letter-spacing: 0.06em; color: var(--ink-soft); }
+    .whole-grid { display: grid; grid-template-columns: minmax(0, 1fr) minmax(0, 1.2fr); gap: 18px; align-items: start; }
+    .choice-grid { display: grid; grid-template-columns: 1fr 1fr; gap: 10px; }
+    .choice-grid .choice { margin: 0; min-height: 52px; display: grid; place-items: center; font: 600 17px var(--mono); }
+
+    /* C: more room on the topic page */
+    .folder.roomy { padding: 22px 24px 20px; }
+    .roomy-row { display: grid; grid-template-columns: auto minmax(0, 1.4fr) minmax(0, 1fr); gap: 28px; align-items: center; margin-top: 18px; padding-top: 16px; border-top: 1px solid rgba(255, 255, 255, 0.16); }
+    .roomy-row .fnum { padding: 9px 11px; }
+    .roomy-weeks .weeks-title { margin: 0 0 4px; }
+    .roomy-split { gap: 36px; margin-top: 8px; }
+    .bands { display: flex; flex-direction: column; gap: 44px; min-width: 0; }
+    .band-head { display: flex; justify-content: space-between; align-items: flex-end; gap: 12px; margin-bottom: 14px; }
+    .band-head h3 { margin: 0; font: 600 22px var(--display); }
+    .band-head p { margin: 3px 0 0; font-size: 14px; color: var(--ink-soft); }
+    .band-head > div { flex: 1; min-width: 0; }
+    .band-head > .seg { flex: none; }
+    .roomy-two { gap: 20px; }
+    .roomy-drawer { gap: 22px; }
+    .divider.roomy { padding: 14px 14px 16px; }
+    .divider.roomy .dsum { align-items: center; margin-bottom: 4px; }
+    .dflag { padding: 1px 9px; border-radius: 999px; font-size: 12px; font-weight: 700; border: 1px solid; }
+    .dflag.good { color: var(--good-ink); border-color: var(--good); background: var(--good-soft); }
+    .dflag.low { color: var(--danger-ink); border-color: var(--danger); background: var(--danger-soft); }
+    .icard.roomy { margin-top: 12px; padding: 12px 14px 11px 16px; background-image: none; }
+    .icard.roomy .nm { font-size: 15px; }
+    .icard .meta2 { display: flex; align-items: baseline; gap: 8px; margin-top: 4px; }
+    .icard .meta2 .pc { font: 700 15px var(--mono); color: var(--ihue); }
+    .icard.roomy .meta { margin-top: 6px; padding-top: 6px; border-top: 1px dashed var(--line); }
+    /* C2: Work on next laid across the page */
+    .note.wide-note { display: grid; grid-template-columns: minmax(0, 1fr) minmax(0, 1.8fr) auto; gap: 26px; align-items: center; padding: 18px 20px; }
+    .note.wide-note ul { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 18px; margin: 0; }
+    .note.wide-note li { display: flex; flex-direction: column; gap: 2px; padding: 0 0 0 12px; border: 0; border-left: 2px dashed color-mix(in srgb, var(--manila) 55%, transparent); }
+    .note.wide-note .marks { letter-spacing: 2px; font-size: 13px; }
+    .wide-drawer { gap: 26px; }
+    /* C3: a shelf per category */
+    .shelves { display: flex; flex-direction: column; gap: 22px; }
+    .shelf { display: grid; grid-template-columns: 180px minmax(0, 1fr); gap: 18px; align-items: start; padding: 0 0 18px; border-bottom: 3px solid color-mix(in srgb, var(--hue) 55%, transparent); }
+    .shelf-label { display: flex; flex-direction: column; gap: 3px; padding: 12px 14px; border-radius: 4px 10px 10px 4px; border-left: 4px solid var(--hue); background: color-mix(in srgb, var(--hue-soft) 70%, var(--surface)); font-size: 13px; color: var(--ink-soft); }
+    .shelf-label b { font: 600 15.5px/1.3 var(--display); color: var(--hue-ink); margin-bottom: 2px; }
+    .shelf-label .dflag { align-self: flex-start; margin-top: 6px; }
+    .shelf-cards { display: grid; grid-template-columns: repeat(auto-fill, minmax(170px, 1fr)); gap: 14px; }
+    .shelf-cards .icard.roomy { margin-top: 0; }
+  </style>
+</head>
+<body>
+  <div class="page">
+    <h1>Round two: the practice set (B) and the topic page (C)</h1>
+    <p class="lede">You chose <b>B</b> for the practice set and <b>C</b> for the topic page. For B there are four ways to use the right half before you answer; each frame opens at question 4, which has not been answered yet (question 5 hasn't either). For C there are three ways to give each part more room. Parts can be mixed. <b>Scroll inside a frame</b> to see the whole page, and try <b>1000 px</b> and <b>Light</b>. Questions, names and numbers are sample data.</p>
+    <div class="controls">
+      <div class="seg" role="group" aria-label="Screen">
+        <button type="button" data-screen="practice" aria-pressed="true">Practice tab</button>
+        <button type="button" data-screen="topic" aria-pressed="false">A topic page</button>
+      </div>
+      <div class="seg" role="group" aria-label="Window width">
+        <button type="button" data-width="1280" aria-pressed="true">1280 px</button>
+        <button type="button" data-width="1000" aria-pressed="false">1000 px</button>
+      </div>
+      <div class="seg" role="group" aria-label="Colours">
+        <button type="button" data-theme-pick="dark" aria-pressed="true">Dark</button>
+        <button type="button" data-theme-pick="light" aria-pressed="false">Light</button>
+      </div>
+      <nav class="jump" id="jump" aria-label="Options"></nav>
+    </div>
+    <div id="options"></div>
+  </div>
+
+  <script>
+    let SCREEN = "practice", STATE = "set", WIDTH = 1280;
+
+    /* ---------- shared pieces ---------- */
+    const TABS = [["coach", "Coach me"], ["library", "Method library"], ["history", "History"], ["practice", "Practice"]];
+    const sky = () => `<div class="sky" aria-hidden="true"><div class="sky-inner">${[["6%", "-8%", "var(--accent)"], ["60%", "6%", "var(--manila)"], ["-8%", "46%", "var(--teal)"], ["68%", "50%", "var(--info)"]]
+      .map(([x, y, c]) => `<i class="cloud" style="left:${x};top:${y};--c:${c}"></i>`).join("")}${[["12%", "30%", "var(--teal)"], ["88%", "18%", "var(--manila)"], ["93%", "62%", "var(--teal)"], ["4%", "74%", "var(--accent)"], ["79%", "86%", "var(--info)"]]
+      .map(([x, y, c]) => `<i class="mote" style="left:${x};top:${y};--c:${c}"></i>`).join("")}</div></div>`;
+    // the Practice tab's drawing: two cards, a question mark and a tick
+    const art = `<svg viewBox="0 0 104 74" aria-hidden="true"><rect x="22" y="6" width="66" height="44" rx="6" fill="var(--teal-soft)" stroke="var(--teal)" stroke-width="1.5" transform="rotate(-6 55 28)"/><rect x="14" y="16" width="70" height="46" rx="6" fill="var(--surface)" stroke="var(--teal)" stroke-width="1.5"/><text x="46" y="47" font-family="var(--display)" font-size="24" font-weight="700" fill="var(--teal-ink)" text-anchor="middle">?</text><circle cx="84" cy="58" r="10" fill="var(--good)"/><path d="M79 58l4 4 7-8" fill="none" stroke="var(--paper)" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"/><path d="M8 66h86" stroke="var(--line)" stroke-width="2" stroke-linecap="round"/></svg>`;
+    const masthead = () => `<header class="masthead"><div><p class="eyebrow">The Study Index</p><h1>Study Coach</h1><p class="tagline">Answer a few quick questions and get the study method that fits what you're facing right now.</p></div>${art}</header>
+      <nav class="tabs">${TABS.map(([id, label]) => `<button class="tab${id === "practice" ? " on" : ""}" data-kind="${id}">${label}</button>`).join("")}</nav>`;
+    const practiceHead = (stats) => `<div class="ph"><h2>Practice questions</h2><p>Say what you're studying and get practice questions to answer: for a class, a topic, or your own study guide.</p><div class="switch2"><span class="${stats ? "" : "on"}">Practise</span><span class="${stats ? "on" : ""}">Your stats</span></div></div>`;
+    const field = (icon, kind, label, value, ph) => `<div class="field" data-kind="${kind}"><label><i>${icon}</i>${label}</label><div class="input${ph ? " ph-text" : ""}">${value}</div></div>`;
+    const chips = (label, items, on) => `<div class="chips"><b>${label}</b>${items.map((t) => `<span class="chip${on.includes(t) ? " on" : ""}">${t}</span>`).join("")}</div>`;
+    const LEVELS = ["Getting started", "Like homework", "Like a hard exam", "A mix"];
+    const KINDS = ["Multiple choice", "True or false", "Short answer", "Worked problem"];
+    const COUNTS = ["3", "5", "8", "10"];
+    const adjustBar = (wide) => wide
+      ? `<div class="adjust wide"><div class="fields">${field("◎", "coach", "Class", "CS 124")}${field("◇", "practice", "Subject area", "Programming or computer science")}${field("▤", "library", "Topic", "recursion")}${field("→", "history", "Focus on", "Optional: e.g. tail recursion, more like question 3", true)}</div>
+          <div class="chips-line">${chips("Level", LEVELS, ["A mix"])}${chips("How many", COUNTS, ["5"])}</div><div class="chips-line">${chips("Kinds", KINDS, KINDS)}<span style="margin-left:auto" class="row"><button class="btn primary">Add to this set</button><button class="btn">Start a new set</button><button class="btn quiet">More settings</button></span></div></div>`
+      : `<div class="adjust"><div class="fields">${field("◎", "coach", "Class", "CS 124")}${field("◇", "practice", "Subject area", "Programming or computer…")}${field("▤", "library", "Topic", "recursion")}</div><hr>
+          ${chips("Level", LEVELS, ["A mix"])}${chips("Kinds", KINDS, KINDS)}${chips("How many", COUNTS, ["5"])}
+          <div class="chips" style="margin-top:8px"><b>Focus on</b><div class="input ph-text" style="flex:1">Optional: e.g. tail recursion, use Java, more like question 3</div></div>
+          <div class="row" style="margin-top:12px"><button class="btn primary">Add to this set</button><button class="btn">Start a new set</button><button class="btn quiet" style="margin-left:auto">More settings</button></div></div>`;
+    const DOING = [["Memory use", 30, "Needs work", "3 right · 4 missed"], ["The call stack", 38, "Needs work", "2 right · 2 close · 3 missed"], ["Tracing recursion", 82, "Solid", "5 right · 1 missed"], ["Base cases", 86, "Solid", "6 right · 1 close"]];
+    const doingRows = (short) => DOING.map(([n, p, t, f]) => `<div class="doing-row"><span><b>${n}</b>${short ? "" : ""}</span><div class="meter"><i style="width:${p}%"></i></div><span class="tagw ${t === "Solid" ? "solid" : "work"}">${t}</span></div>`).join("");
+    const doingCard = () => `<div class="card" data-kind="practice"><h3>How you're doing <span class="soft tiny" style="font-family:var(--body);font-weight:400">CS 124 · Recursion</span></h3><p class="tiny soft" style="margin:0 0 4px">11 questions in your bank · 6 waiting for review</p>${doingRows()}<p class="tiny soft" style="margin:8px 0 0">Weakest first. Recent answers count more.</p></div>`;
+
+    /* the five sample questions, with their results: right, miss, part (written, marked Partly), open, part (worked problem checked) */
+    const QS = [
+      { r: "right", cat: "Writing and tracing recursion", idea: "Base cases", kind: "Multiple choice", prompt: "What stops a recursive function from calling itself forever?", short: "Base cases" },
+      { r: "miss", cat: "Recursion and memory", idea: "Memory use", kind: "True or false", prompt: "Recursive solutions usually use less memory than loops.", short: "Memory use" },
+      { r: "part", cat: "Recursion and memory", idea: "The call stack", kind: "Short answer", prompt: "What is the call stack's job during recursion?", short: "The call stack" },
+      { r: "open", cat: "Writing and tracing recursion", idea: "Tracing recursion", kind: "Multiple choice", prompt: "What does f(3) return?", short: "Tracing recursion" },
+      { r: "open", cat: "Writing and tracing recursion", idea: "Tracing a branching call tree by hand", kind: "Worked problem", prompt: "Evaluate fib(4), where fib(n) = n for n <= 1, else fib(n-1) + fib(n-2).", short: "Branching calls", added: "Added · Like a hard exam question · Focus: tail recursion", open: true },
+    ];
+    const MARK = { right: ["r", "✓"], miss: ["m", "✗"], part: ["p", "~"], open: ["o", "·"] };
+    const qTools = `<div class="q-tools"><button class="btn">↓ Make easier</button><button class="btn">↑ Make harder</button><button class="btn">+ Add similar</button><button class="btn">⇄ Swap</button></div>`;
+    const qHead = (q, i, kindOnly) => `<div class="q-top"><div><div class="q-cat">${q.cat}</div><span class="q-idea">${q.idea}</span><div class="q-kind">${kindOnly ? q.kind : `Question ${i + 1} · ${q.kind}`}</div></div>${qTools}</div>`;
+    const RESULT = { right: "Right", miss: "Not quite", part: "Partly", open: "Not answered yet" };
+    // what the student does (left in B) and what comes back (right in B), so every option shows the same content
+    const ASK = [
+      () => `<div class="choice right">A base case</div><div class="choice">A while loop</div><div class="choice">A global variable</div><div class="choice">A return type of void</div>`,
+      () => `<div class="choice wrong">True</div><div class="choice right">False</div>`,
+      () => `<p class="flabel">Your answer</p><div class="typed">It remembers the calls that are waiting</div>`,
+      () => `<div class="code">int f(int n) {\n  if (n &lt;= 1) return 1;\n  return n * f(n - 1);\n}</div><div class="choice">6</div><div class="choice">3</div><div class="choice">9</div><div class="choice">1</div>`,
+      () => `<p class="flabel">Your working</p><div class="typed ph-typed">Write each step on its own line</div><div class="row" style="margin-top:10px"><button class="btn primary">Check my working</button></div>`,
+    ];
+    const BACK = [
+      () => `<p class="verdict-line"><b class="r">Right.</b></p><p class="expl">Every call either answers directly or calls itself on a smaller input. The base case is the one that answers directly, so once the input is small enough the calls stop and the answers flow back up.</p><div class="link">Why each choice is right or wrong</div>`,
+      () => `<p class="verdict-line"><b class="m">Not quite.</b> The answer is: False</p><p class="expl">Each recursive call adds a frame to the call stack that stays until the call finishes, so deep recursion uses more memory than a loop doing the same work.</p>`,
+      () => `<div class="checked"><div class="h">Checked in the app</div><div class="k"><span>✓</span>Mentioned: Holds each unfinished call</div><div class="k no"><span>○</span>Not found in your answer: Keeps each call's variables</div><div class="k no"><span>○</span>Not found in your answer: Unwinds after the base case</div><div class="tiny" style="margin-top:4px"><b style="color:var(--teal-ink)">Suggested mark: Partly</b> <span class="soft">· you choose below</span></div></div>
+        <div class="model"><p><b>Model answer:</b> It keeps each unfinished call's variables and where to return, then unwinds once the base case is reached.</p><p>A call cannot finish until the call it made returns, so the stack keeps a frame for every call still waiting.</p></div>
+        <div class="ai"><div class="h">AI suggests: Partly</div><dl><dt>What you got right</dt><dd>The stack keeps every call that is still waiting to finish.</dd><dt>Still missing</dt><dd>What each frame holds, and that the stack unwinds after the base case.</dd><dt>Next time</dt><dd>Add what a frame stores.</dd></dl></div>
+        <div class="grade chips"><b style="width:auto;margin-right:6px">How did you do?</b><span class="chip">Got it</span><span class="chip on">Partly</span><span class="chip">Missed it</span></div>`,
+      () => ``,
+      () => `<div class="checked"><div class="h">Checked in the app</div><div class="k"><span>✓</span>Mentioned: Splits into two smaller calls</div><div class="k no"><span>○</span>Not found in your answer: Stops at the base cases</div><div class="tiny" style="margin-top:4px">Final number: <b style="color:var(--manila-ink)">4</b>, expected <b>3</b></div></div>
+        <div class="model"><p><b>Worked solution</b></p><p class="mono tiny">fib(4) = fib(3) + fib(2)<br>fib(3) = fib(2) + fib(1) = 1 + 1 = 2<br>fib(2) = fib(1) + fib(0) = 1 + 0 = 1<br>fib(4) = 2 + 1 = 3</p></div><div class="row" style="margin-top:10px"><button class="btn quiet">Ask the AI about my working</button></div>`,
+    ];
+    const qStacked = (q, i) => `<article class="q" id="q${i}" data-r="${q.r}">${q.added ? `<p class="added">${q.added}</p>` : ""}${qHead(q, i)}<p class="q-prompt">${q.prompt}</p>${ASK[i]()}${BACK[i]()}</article>`;
+    const setHead = () => `<div class="set-head"><h3>Recursion practice</h3><p>Written by an AI (Google Gemini). The answers are usually right but not always: if one looks wrong, check it against your notes.</p><div class="count">3 of 5 answered · 1 right · 1 partly</div></div>`;
+
+    /* ---------- Practice A: the side column ---------- */
+    const practiceA = () => STATE === "set" ? `${practiceHead()}
+      <div class="split"><div class="stack">${adjustBar(false)}${setHead()}${QS.map(qStacked).join("")}</div>
+        <aside class="side">${doingCard()}
+          <div class="keep"><div class="card" data-kind="practice"><h3>This set</h3><p class="tiny soft" style="margin:0 0 8px">3 of 5 answered · 1 right · 1 partly</p>
+            <div class="deck">${QS.map((q, i) => `<a data-go="${i}" data-r="${q.r}"${i === 2 ? ' class="here"' : ""}><b>${MARK[q.r][1]}</b></a>`).join("")}</div>
+            <div class="jumplist">${QS.map((q, i) => `<a data-go="${i}"${i === 2 ? ' class="here"' : ""}><span class="mark ${MARK[q.r][0]}">${MARK[q.r][1]}</span><span>${q.short}</span><span>Q${i + 1}</span></a>`).join("")}</div>
+            </div></div>
+        </aside></div>`
+      : `${practiceHead()}<div class="split"><div class="stack">${formSingle()}</div>
+        <aside class="side"><div class="card" data-kind="practice"><h3>Pick up a topic</h3><p class="tiny soft" style="margin:0 0 8px">Fills the form in for one you've practised. Nothing is sent until you press Make questions.</p>
+          <div class="recent">${[["Recursion", "CS 124 · 6 to review"], ["Sorting", "CS 124 · 2 to review"], ["The Krebs cycle", "BIOL 201 · 2 to review"], ["Federal Indian policy", "HIST 277 · 1 to review"]].map(([a, b]) => `<a>${a}<span>${b}</span></a>`).join("")}</div></div>
+          <div class="card" data-kind="library"><h3>What happens next</h3><p class="small" style="margin:0">The questions appear below the form. Answers are checked in the app; AI feedback on written answers is only sent when you ask for it.</p></div></aside></div>`;
+    const formSingle = () => `<div class="adjust"><div class="fields">${field("◎", "coach", "Class", "e.g. CS 124", true)}${field("◇", "practice", "Subject area", "Any, or not sure")}${field("▤", "library", "Topic", "e.g. recursion", true)}</div>
+      <div class="field" style="margin-top:12px"><label><i>✎</i>Study guide or notes (optional)</label><div class="input tall ph-text">Paste a study guide, lecture notes or a past exam. The questions will stick to it.</div></div>
+      <div class="field" style="margin-top:12px"><label><i>…</i>Anything else? (optional)</label><div class="input ph-text">Optional: e.g. tail recursion, use Java, more like question 3</div></div><hr>
+      ${chips("Kinds", KINDS, KINDS)}${chips("How many", COUNTS, ["5"])}${chips("How hard", ["Getting started", "Like the homework", "Like a hard exam question", "A mix"], ["A mix"])}
+      <p class="notice">What you type here is sent to Google's Gemini AI to write the questions. Leave out anything private.</p><div class="row" style="margin-top:10px"><button class="btn primary">Make questions</button><button class="btn quiet" style="margin-left:auto">More settings</button></div></div>`;
+
+    /* ---------- Practice B: the answer beside the question ---------- */
+    const waitArt = `<svg viewBox="0 0 86 60" aria-hidden="true"><rect x="12" y="8" width="62" height="42" rx="5" fill="none" stroke="var(--line)" stroke-width="1.5" stroke-dasharray="4 4"/><path d="M24 22h38M24 30h30M24 38h22" stroke="var(--line)" stroke-width="2" stroke-linecap="round"/></svg>`;
+    const qSide = (q, i) => `<article class="q qb" id="q${i}" data-r="${q.r}"><span class="q-tab" data-r="${q.r}">Q${i + 1} · <b>${q.r === "open" ? "" : MARK[q.r][1] + " "}${RESULT[q.r]}</b></span>
+        <div class="ask">${q.added ? `<p class="added">${q.added}</p>` : ""}${qHead(q, i, true).replace(qTools, "")}<p class="q-prompt">${q.prompt}</p>${ASK[i]()}<div class="q-tools" style="margin-top:12px">${qTools.replace('<div class="q-tools">', "").replace("</div>", "")}</div></div>
+        <div class="ans"><p class="ans-label">${q.r === "open" ? "Answer" : "How it went"}</p>${q.r === "open" ? `<div class="ans-wait"><div>${waitArt}<div>Choose an answer and the explanation opens here, beside the question.</div></div></div>` : BACK[i]()}</div></article>`;
+    const practiceB = () => STATE === "set" ? `${practiceHead()}${adjustBar(true)}
+      <div class="card doing-strip" data-kind="practice"><div><b style="font-family:var(--display);font-size:17px;color:var(--teal-ink)">How you're doing</b><div class="tiny soft">CS 124 · Recursion · 6 to review</div></div>${DOING.map(([n, p, t, f]) => `<div class="cell"><b>${n}</b><div class="meter"><i style="width:${p}%"></i></div><span class="tagw ${t === "Solid" ? "solid" : "work"}">${t}</span> <span>· ${f.split(" · ")[0]}</span></div>`).join("")}</div>
+      <div>${setHead()}
+        <nav class="ribbon">${QS.map((q, i) => `<a data-go="${i}" data-r="${q.r}"${i === 2 ? ' class="here"' : ""}><span class="mark ${MARK[q.r][0]}">${MARK[q.r][1]}</span>Q${i + 1} · ${q.short}</a>`).join("")}</nav></div>
+      <div class="qlist-b">${QS.map(qSide).join("")}</div>`
+      : `${practiceHead()}<div class="adjust form-two"><div><h4>What you're studying</h4><div class="fields" style="grid-template-columns:1fr 1fr">${field("◎", "coach", "Class", "e.g. CS 124", true)}${field("▤", "library", "Topic", "e.g. recursion", true)}</div><div style="margin-top:10px">${field("◇", "practice", "Subject area", "Any, or not sure")}</div>
+          <div class="field" style="margin-top:10px"><label><i>✎</i>Study guide or notes (optional)</label><div class="input tall ph-text" style="min-height:120px">Paste a study guide, lecture notes or a past exam. The questions will stick to it.</div></div>
+          <div class="field" style="margin-top:10px"><label><i>…</i>Anything else? (optional)</label><div class="input ph-text">e.g. tail recursion, use Java</div></div></div>
+        <div><h4>The questions you want</h4>${chips("Kinds", KINDS, KINDS)}<div style="height:8px"></div>${chips("How many", COUNTS, ["5"])}<div style="height:8px"></div>${chips("How hard", ["Getting started", "Like the homework", "Like a hard exam question", "A mix"], ["A mix"])}
+          <h4 style="margin-top:16px">Fit to how you're doing</h4>${[["Bring back questions to review", "Questions you missed, and ones you got right a while ago", 1], ["Aim new questions at my weak ideas", "Ideas you get wrong most get more of the new questions", 1], ["Show topics worth revisiting", "A short list of other topics with ideas to look at again", 0]].map(([a, b, on]) => `<div class="opt-row"><i class="box${on ? "" : " off"}"></i><div>${a}<span>${b}</span></div></div>`).join("")}
+          <p class="notice">What you type here is sent to Google's Gemini AI to write the questions. Leave out anything private.</p><button class="btn primary block" style="margin-top:10px">Make questions</button></div></div>`;
+
+    /* ---------- Practice C: a teal folder, one reading column ---------- */
+    // the set's progress as a trail of stops, one per question, in its result's colour; different from the plan trail's shape
+    const setTrail = () => {
+      const xs = [24, 104, 184, 264, 344], ys = [46, 28, 44, 24, 40];
+      const col = { right: "#8ff0b5", miss: "#ffa49a", part: "#ffd27a", open: "rgba(255,255,255,0.35)" };
+      let d = `M${xs[0]} ${ys[0]}`;
+      for (let i = 1; i < xs.length; i++) { const mx = (xs[i - 1] + xs[i]) / 2; d += ` C${mx} ${ys[i - 1]} ${mx} ${ys[i]} ${xs[i]} ${ys[i]}`; }
+      return `<svg class="trail-svg" viewBox="0 0 368 78" preserveAspectRatio="xMidYMid meet" aria-hidden="true"><path d="${d}" fill="none" stroke="rgba(255,255,255,0.3)" stroke-width="3" stroke-dasharray="1 7" stroke-linecap="round"/>
+        ${QS.map((q, i) => `<g><circle cx="${xs[i]}" cy="${ys[i]}" r="${i === 3 ? 9 : 8}" fill="${q.r === "open" ? "none" : col[q.r]}" stroke="${col[q.r]}" stroke-width="2.5"/>${q.r === "open" ? "" : `<text x="${xs[i]}" y="${ys[i] + 4}" style="fill:#10403f;font-size:11px;font-weight:700">${MARK[q.r][1]}</text>`}<text x="${xs[i]}" y="${ys[i] + 24}">Q${i + 1}</text></g>`).join("")}</svg>`;
+    };
+    const practiceC = () => STATE === "set" ? `${practiceHead()}
+      <section class="tfolder"><span class="ftab">Practice set</span><h3>Recursion practice</h3><p class="sub">CS 124 · Programming · 5 questions · a mix of levels · written by an AI (Google Gemini), so check anything that looks wrong</p>
+        <div class="tfolder-grid"><div><p class="fold-label">This set · 3 of 5 answered · 1 right · 1 partly</p>${setTrail()}</div>
+          <div class="mini-doing"><p class="fold-label">How you're doing on recursion · 6 to review</p>${doingRows()}</div></div>
+        <div class="adjust-in"><b>Next questions:</b><span class="pill">A mix</span><span class="pill">All four kinds</span><span class="pill">5 questions</span><span class="pill">Focus: none</span><span style="margin-left:auto" class="row"><button class="btn on-folder solid">Add to this set</button><button class="btn on-folder">Change…</button><button class="btn on-folder">Start a new set</button></span></div></section>
+      <div class="reading">${QS.map(qStacked).join("")}</div>`
+      : `${practiceHead()}<section class="tfolder"><span class="ftab">New set</span><h3>What are you studying?</h3><p class="sub">Name a class and a topic, or paste a study guide. The questions are written for it.</p>
+          <div class="tfolder-grid" style="grid-template-columns:1fr 1fr 1fr;gap:14px">${[["Class", "e.g. CS 124"], ["Subject area", "Any, or not sure"], ["Topic", "e.g. recursion"]].map(([a, b]) => `<div><p class="fold-label">${a}</p><div class="input" style="background:rgba(255,255,255,0.1);border-color:rgba(255,255,255,0.35);color:rgba(255,255,255,0.7)">${b}</div></div>`).join("")}</div>
+          <div class="adjust-in"><b>Questions:</b><span class="pill">A mix</span><span class="pill">All four kinds</span><span class="pill">5 questions</span><span style="margin-left:auto" class="row"><button class="btn on-folder solid">Make questions</button><button class="btn on-folder">Change…</button></span></div></section>
+        <div class="reading"><div class="card" data-kind="practice"><h3>Study guide or notes <span class="soft tiny" style="font-family:var(--body);font-weight:400">optional</span></h3><div class="input tall ph-text" style="min-height:140px">Paste a study guide, lecture notes or a past exam. The questions will stick to it.</div><p class="notice">What you type here is sent to Google's Gemini AI to write the questions. Leave out anything private.</p></div>
+          <div class="card" data-kind="library"><h3>Recent topics</h3><div class="recent" style="display:grid;grid-template-columns:1fr 1fr;gap:6px">${[["Recursion", "CS 124 · 6 to review"], ["Sorting", "CS 124 · 2 to review"], ["The Krebs cycle", "BIOL 201 · 2 to review"], ["Federal Indian policy", "HIST 277 · 1 to review"]].map(([a, b]) => `<a style="margin:0">${a}<span>${b}</span></a>`).join("")}</div></div></div>`;
+
+    /* ---------- topic pages ---------- */
+    const ring = (p, cls = "") => `<svg class="ring ${p >= 75 ? "good" : ""} ${cls}" viewBox="0 0 36 36" aria-hidden="true"><circle class="track" cx="18" cy="18" r="15.915"/><circle class="val" cx="18" cy="18" r="15.915" stroke-dasharray="${p} 100"/><text x="18" y="18">${p}%</text></svg>`;
+    const WEEKS = [[60, 6], [55, 9], [71, 7], [64, 11], [79, 12]];
+    const weeks = (h = 120) => { const w = 460, pad = 24, xs = WEEKS.map((_, i) => pad + i * ((w - 2 * pad) / (WEEKS.length - 1))), y = (v) => 18 + (100 - v) / 100 * (h - 40);
+      return `<div class="weeks"><svg viewBox="0 0 ${w} ${h}" aria-hidden="true">${[25, 50, 75].map((g) => `<line class="grid" x1="0" x2="${w}" y1="${y(g)}" y2="${y(g)}"/>`).join("")}<polyline class="line" points="${WEEKS.map(([v], i) => `${xs[i]},${y(v)}`).join(" ")}"/>${WEEKS.map(([v, n], i) => `<circle class="dot" cx="${xs[i]}" cy="${y(v)}" r="4.5"/><text class="v" x="${xs[i]}" y="${y(v) - 10}">${v}%</text><text class="n" x="${xs[i]}" y="${h - 4}">${n}</text>`).join("")}</svg><div class="weeks-ends"><span>4 weeks ago</span><span>This week</span></div></div>`; };
+    const trailbar = () => `<div class="trailbar"><button class="btn">← All your stats</button><span class="soft">›</span><span class="here">Recursion</span><span style="margin-left:auto" class="timerow"><b>Time</b><span class="chip">Last 7 days</span><span class="chip">Last 30 days</span><span class="chip on">All time</span></span></div>`;
+    const NUMS = [["45", "Answered"], ["14", "Questions"], ["6", "Waiting for review"], ["12", "Days practised"]];
+    const fnums = (cls = "") => `<div class="fnums ${cls}">${NUMS.map(([a, b]) => `<div class="fnum"><b>${a}</b><span>${b}</span></div>`).join("")}</div>`;
+    const IDEAS = [
+      ["Memory use", "Recursion and memory", 3, 7, "✗✓✗✗✓", "today"], ["The call stack", "Recursion and memory", 3, 7, "~✗✓✗~", "today"], ["Stack overflow", "Recursion and memory", 4, 6, "✓✗✓✓✗", "2 days ago"],
+      ["Tracing recursion", "Writing and tracing", 5, 6, "✓✓✗✓✓", "today"], ["Base cases", "Writing and tracing", 6, 7, "✓✓~✓✓", "today"], ["Branching calls", "Writing and tracing", 2, 3, "✗✓✓", "today"],
+      ["Tail recursion", "Recursion vs loops", 2, 4, "✗✓✗✓", "5 days ago"], ["Turning a loop into recursion", "Recursion vs loops", 4, 5, "✓✓✗✓✓", "a week ago"],
+    ];
+    const band = (p) => (p >= 75 ? "good" : p >= 60 ? "mid" : "low");
+    const pctCell = (p) => `<span class="pct ${band(p)}">${p}%<span class="meter"><i style="width:${p}%"></i></span></span>`;
+    const marks = (s) => [...s].map((c) => `<span class="${c === "✓" ? "r" : c === "✗" ? "m" : "p"}">${c}</span>`).join("");
+    const workNext = (wide) => `<div class="note"><h3>Work on next</h3><p class="tiny soft" style="margin:0">Your latest answer was close or missed, or you get under 70% right. Latest first.</p><ul>${IDEAS.slice(0, 3).map(([n, c, r, t, m]) => `<li><span><b>${n}</b> <span class="soft tiny">· ${c}</span></span><span class="tiny soft">${r} of ${t} right</span><span class="marks">${marks(m)}</span></li>`).join("")}</ul>
+      <p class="tiny soft" style="margin:8px 0 0">6 questions are waiting for review.</p><button class="btn teal ${wide ? "" : "block"}" style="margin-top:10px">Practise this topic</button></div>`;
+    const duo = () => `<div class="duo"><div class="area best"><i>✓</i><div><p class="t">Strongest</p><p class="nm">Writing and tracing</p><p class="fg">81% · 13 of 16 right</p></div></div><div class="area worst"><i>!</i><div><p class="t">Needs work</p><p class="nm">Recursion and memory</p><p class="fg">50% · 10 of 20 right</p></div></div></div>`;
+    const typeTable = () => `<div class="sec" data-kind="coach"><h3>By question type</h3><p>% right on each kind of question. Only written answers can be close.</p><table><thead><tr><th>Type</th><th>Answered</th><th>Right</th><th>% right</th></tr></thead><tbody>${[["Multiple choice", 14, 12], ["True or false", 9, 7], ["Short answer", 15, 7], ["Worked problem", 7, 3]].map(([a, n, r]) => `<tr><td>${a}</td><td>${n}</td><td>${r}</td><td>${pctCell(Math.round(r / n * 100))}</td></tr>`).join("")}</tbody></table></div>`;
+    const levelTable = () => `<div class="sec" data-kind="practice"><h3>By level</h3><p>% right at each question's own level.</p><table><thead><tr><th>Level</th><th>Answered</th><th>Right</th><th>% right</th></tr></thead><tbody>${[["Getting started", 15, 14], ["Like the homework", 18, 11], ["Like a hard exam", 12, 4]].map(([a, n, r]) => `<tr><td>${a}</td><td>${n}</td><td>${r}</td><td>${pctCell(Math.round(r / n * 100))}</td></tr>`).join("")}</tbody></table></div>`;
+    const catTable = () => `<div class="sec" data-kind="good"><h3>Categories</h3><p>Broader areas that several ideas fall under, weakest first. Open one to see its ideas, rename it, or move an idea.</p><table><thead><tr><th>Category</th><th>Answered</th><th>% right</th><th>To review</th><th>Ideas</th></tr></thead><tbody>${[["Recursion and memory", 20, 50, 4, 3], ["Recursion vs loops", 9, 67, 1, 2], ["Writing and tracing", 16, 81, 1, 3]].map(([a, n, p, r, i]) => `<tr><td><b style="color:var(--good-ink)">› ${a}</b></td><td>${n}</td><td>${pctCell(p)}</td><td>${r}</td><td>${i}</td></tr>`).join("")}</tbody></table></div>`;
+    const ideaTable = () => `<div class="sec" data-kind="library"><h3>Ideas</h3><p>The specific idea each question tested. Latest shows the last five answers, newest first.</p><table><thead><tr><th>Idea</th><th>Right</th><th>Latest</th><th>Last practised</th></tr></thead><tbody>${IDEAS.map(([n, c, r, t, m, d]) => { const p = Math.round(r / t * 100); return `<tr><td><b>${n}</b><span class="sub2">${c}</span></td><td>${pctCell(p)} <span class="tiny soft">${r} of ${t}</span></td><td class="marks" style="letter-spacing:2px">${marks(m)}</td><td class="soft">${d}</td></tr>`; }).join("")}</tbody></table></div>`;
+    const folderTab = `<span class="ftab">Topic</span><div class="fcards"><i></i><i></i></div>`;
+
+    /* Topic A: the folder spread across, then a main column and a side column */
+    const topicA = () => `${trailbar()}
+      <section class="folder spread">${folderTab}<h3>Recursion</h3><p class="sub">CS 124 · 3 categories · 8 ideas</p><button class="btn rename">Rename topic</button>
+        <div class="fgrid"><div><div class="ringrow">${ring(69)}<div><p class="range">All time, since Nov 4 · 30 right, 4 close, 11 missed</p>${fnums()}</div></div><span class="trend"><b>↗</b> Rising lately · 79% right in the last 7 days, up from 64%</span></div>
+          <div><p class="weeks-title">Your % right, week by week</p>${weeks(118)}</div></div></section>
+      <div class="split"><div class="stack">${duo()}<div class="two">${typeTable()}${levelTable()}</div>${catTable()}${ideaTable()}</div>
+        <aside class="side"><div class="keep">${workNext(false)}</div></aside></div>`;
+
+    /* Topic B: a board of cards, no side column */
+    const stairs = () => { const L = [["Getting started", 93, "step-r"], ["Like the homework", 61, "step-m"], ["Like a hard exam", 33, "step-l"]];
+      return `<div class="stairs"><svg viewBox="0 0 420 170" aria-hidden="true" style="overflow:visible">${L.map(([n, p, c], i) => { const x = 10 + i * 136, hgt = Math.round(p * 1.05), y = 140 - hgt; return `<rect class="${c}" x="${x}" y="${y}" width="128" height="${hgt}" rx="6" stroke-width="1.5"/><text class="big" x="${x + 64}" y="${y - 10}">${p}%</text><text x="${x + 64}" y="160">${n}</text>`; }).join("")}</svg></div>`; };
+    const typeBars = () => `<div class="bars">${[["Multiple choice", 14, 12, 0], ["True or false", 9, 7, 0], ["Short answer", 15, 7, 3], ["Worked problem", 7, 3, 1]].map(([a, n, r, c]) => `<div class="bar"><span>${a}</span><div class="track"><i class="r" style="width:${r / n * 100}%"></i><i class="p" style="width:${c / n * 100}%"></i><i class="m" style="width:${(n - r - c) / n * 100}%"></i></div><b>${Math.round(r / n * 100)}%</b></div>`).join("")}</div><div class="key"><span><i style="background:var(--good)"></i>Right</span><span><i style="background:var(--manila)"></i>Close</span><span><i style="background:var(--danger);opacity:.75"></i>Missed</span></div>`;
+    const topicB = () => `${trailbar()}
+      <section class="folder board-head">${folderTab}<h3>Recursion</h3><p class="sub">CS 124 · 3 categories · 8 ideas · all time, since Nov 4</p><button class="btn rename">Rename topic</button>
+        <div class="bgrid">${ring(69)}<div>${fnums("two-by")}<span class="trend"><b>↗</b> Rising lately · up from 64%</span></div><div><p class="weeks-title">Your % right, week by week</p>${weeks(110)}</div></div></section>
+      <div class="board"><div class="s7">${workNext(true)}</div><div class="s5 stack" style="gap:10px"><div class="sec" data-kind="good" style="padding-bottom:12px"><h3>Strongest and needs work</h3><p>Categories answered at least twice.</p>${duo().replace('class="duo"', 'class="duo" style="grid-template-columns:1fr"')}</div></div>
+        <div class="s6 sec" data-kind="coach"><h3>By question type</h3><p>Right, close and missed on each kind of question.</p>${typeBars()}</div>
+        <div class="s6 sec" data-kind="practice"><h3>By level</h3><p>% right at each question's own level, easiest first. Harder questions are expected to score lower.</p>${stairs()}</div>
+        <div class="s12">${catTable()}</div><div class="s12">${ideaTable()}</div></div>`;
+
+    /* Topic C: the idea drawer, a short folder and a side column */
+    const spark = () => { const w = 220, h = 54, xs = WEEKS.map((_, i) => 6 + i * ((w - 12) / (WEEKS.length - 1))), y = (v) => 8 + (100 - v) / 100 * (h - 22);
+      return `<svg class="spark" viewBox="0 0 ${w} ${h}" aria-hidden="true"><polyline class="line" points="${WEEKS.map(([v], i) => `${xs[i]},${y(v)}`).join(" ")}"/>${WEEKS.map(([v], i) => `<circle class="dot" cx="${xs[i]}" cy="${y(v)}" r="2.6"/>`).join("")}<text x="0" y="${h}">4 weeks ago</text><text x="${w}" y="${h}" text-anchor="end">79% this week</text></svg>`; };
+    const CATS = [["Recursion and memory", "miss", 50, 4], ["Recursion vs loops", "history", 67, 1], ["Writing and tracing", "good", 81, 1]];
+    const topicC = () => `${trailbar()}
+      <section class="folder slim">${folderTab}<div class="slimrow"><div><h3>Recursion</h3><p class="sub">CS 124 · since Nov 4</p><button class="btn rename">Rename topic</button></div>${ring(69)}${fnums()}<div><p class="weeks-title" style="margin:0">Week by week · <b style="color:#8ff0b5">↗ rising</b></p>${spark()}</div></div></section>
+      <div class="split"><div><div class="drawer-head"><h3>Your ideas, filed by category</h3><span class="seg" style="font-size:13px"><button aria-pressed="true" style="padding:4px 12px">Cards</button><button aria-pressed="false" style="padding:4px 12px">Table</button></span></div>
+          <div class="drawer">${CATS.map(([cat, kind, p, rev]) => `<div class="divider" data-kind="${kind}"><span class="dtab">${cat}</span><div class="dsum"><span>${p}% right</span><span>${rev} to review</span></div>${IDEAS.filter((i) => i[1] === cat).sort((a, b) => a[2] / a[3] - b[2] / b[3]).map(([n, c, r, t, m, d]) => { const q = Math.round(r / t * 100); return `<div class="icard ${band(q)}"><div class="nm"><span>${n}</span><span class="pc">${q}%</span></div><div class="meta"><span class="marks">${marks(m)}</span><span>${d}</span></div></div>`; }).join("")}</div>`).join("")}</div>
+          <p class="tiny soft" style="margin:14px 0 0">Weakest at the top of each divider. Press a card to rename the idea or move it to another category.</p>
+          <div class="two" style="margin-top:20px">${typeTable()}${levelTable()}</div></div>
+        <aside class="side"><div class="sec" data-kind="good" style="padding-bottom:12px"><h3>Strongest and needs work</h3>${duo().replace('class="duo"', 'class="duo" style="grid-template-columns:1fr"')}</div><div class="keep">${workNext(false)}</div></aside></div>`;
+
+    /* ---------- round two: B, the right half before a question is answered ---------- */
+    // Hints are written with the set (one AI request already made, so no extra cost); each is turned over on its own.
+    const HINTS = {
+      3: ["Start at the bottom: what does f(1) return?", "Then f(2) = 2 × f(1). Keep going up to f(3)."],
+      4: ["fib(4) calls fib(3) and fib(2). Work those out first.", "fib(1) and fib(0) answer directly, with 1 and 0. Add the answers back up."],
+    };
+    // What the question bank already knows about each question's idea; question 5's idea is new, so it shows the empty case.
+    const RECORD = {
+      3: { right: 5, of: 6, marks: "✓✓✗✓✓", cat: "Writing and tracing recursion", catPct: 81, level: "Like the homework", last: "today" },
+      4: { first: true, cat: "Writing and tracing recursion", catPct: 81, level: "Like a hard exam question" },
+    };
+    // Q5 shows its first hint turned over, so the frame shows both states of a hint card
+    const hintCards = (i, compact) => `<div class="hints${compact ? " compact" : ""}">${HINTS[i].map((h, n) => (i === 4 && n === 0)
+      ? `<div class="hint open"><span class="hn">Hint ${n + 1}</span><p>${h}</p></div>`
+      : `<button class="hint closed" style="--tilt:${n % 2 ? 0.4 : -0.4}deg"><span class="hn">Hint ${n + 1}</span><span class="turn">Turn over</span></button>`).join("")}</div>`;
+    // your last answers on the idea as small cards in each result's colour, latest first; empty outlines when there are none yet
+    const WHEN = ["today", "today", "2 days ago", "5 days ago", "a week ago"];
+    const answerCards = (m) => `<div class="ans-cards">${[0, 1, 2, 3, 4].map((n) => { const c = [...m][n];
+      return c ? `<span class="ac" data-r="${c === "✓" ? "right" : c === "✗" ? "miss" : "part"}"><b>${c}</b><small>${WHEN[n]}</small></span>` : `<span class="ac empty"></span>`; }).join("")}</div>
+      <p class="tiny soft" style="margin:4px 0 12px">${m ? "Your last answers on this idea, latest first" : "Your answers on this idea will collect here"}</p>`;
+    const recordFull = (i) => { const r = RECORD[i], idea = QS[i].short;
+      if (r.first) return `<div class="record"><p class="rec-big">First question on <b>${idea}</b></p><p class="small soft" style="margin:4px 0 0">Nothing answered on this idea yet, so this one starts its record.</p>${answerCards("")}
+        <dl class="rec-dl"><dt>Its category</dt><dd>${r.cat} · ${r.catPct}% right</dd><dt>This question</dt><dd>${r.level}</dd></dl></div>`;
+      return `<div class="record"><p class="rec-big"><b>${r.right} of ${r.of}</b> right on ${idea}</p><div class="meter big"><i style="width:${Math.round(r.right / r.of * 100)}%"></i></div>
+        ${answerCards(r.marks)}
+        <dl class="rec-dl"><dt>Its category</dt><dd>${r.cat} · ${r.catPct}% right</dd><dt>This question</dt><dd>${r.level}</dd><dt>Last practised</dt><dd>${r.last}</dd></dl></div>`; };
+    const recordLine = (i) => { const r = RECORD[i], idea = QS[i].short;
+      return r.first ? `<div class="rec-line"><span><b>${idea}</b> · first question on this idea</span><span class="soft">${r.level}</span></div>`
+        : `<div class="rec-line"><span><b>${idea}</b> · ${r.right} of ${r.of} right <span class="marks">${marks(r.marks)}</span></span><span class="soft">${r.level}</span></div><div class="meter"><i style="width:${Math.round(r.right / r.of * 100)}%"></i></div>`; };
+    const OPEN_HALF = {
+      hints: (i) => `<p class="ans-label">If you're stuck</p>${hintCards(i)}<p class="tiny soft hint-foot">Turn a hint over when you want it. The explanation opens here once you answer.</p>`,
+      record: (i) => `<p class="ans-label">This idea so far</p>${recordFull(i)}<p class="tiny soft hint-foot">The explanation opens here once you answer.</p>`,
+      both: (i) => `<p class="ans-label">This idea so far</p>${recordLine(i)}<p class="ans-label" style="margin-top:20px">If you're stuck</p>${hintCards(i, true)}`,
+    };
+    // a card folded in two; an unanswered one fills its right half with the variant's content
+    const qFold = (q, i, v) => `<article class="q qb" id="q${i}" data-r="${q.r}"><span class="q-tab" data-r="${q.r}">Q${i + 1} · <b>${q.r === "open" ? "" : MARK[q.r][1] + " "}${RESULT[q.r]}</b></span>
+        <div class="ask">${q.added ? `<p class="added">${q.added}</p>` : ""}${qHead(q, i, true).replace(qTools, "")}<p class="q-prompt">${q.prompt}</p>${ASK[i]()}<div class="q-tools" style="margin-top:12px">${qTools.replace('<div class="q-tools">', "").replace("</div>", "")}</div></div>
+        <div class="ans${q.r === "open" ? " ans-open" : ""}">${q.r === "open" ? OPEN_HALF[v](i) : `<p class="ans-label">How it went</p>${BACK[i]()}`}</div></article>`;
+    // D: an unanswered question is one whole card that uses the width for itself, and folds in two once answered
+    const WHOLE = {
+      3: () => `<div class="whole-grid"><div class="code" style="margin:0">int f(int n) {\n  if (n &lt;= 1) return 1;\n  return n * f(n - 1);\n}</div><div class="choice-grid">${["6", "3", "9", "1"].map((c) => `<div class="choice">${c}</div>`).join("")}</div></div>`,
+      4: () => `<p class="flabel">Your working</p><div class="typed ph-typed" style="min-height:96px">Write each step on its own line</div><div class="row" style="margin-top:10px"><button class="btn primary">Check my working</button></div>`,
+    };
+    const qWhole = (q, i) => q.r !== "open" ? qFold(q, i, "hints") : `<article class="q whole" id="q${i}" data-r="open"><span class="q-tab">Q${i + 1} · <b>${RESULT.open}</b></span>
+        ${q.added ? `<p class="added">${q.added}</p>` : ""}${qHead(q, i, true)}<p class="q-prompt">${q.prompt}</p>${WHOLE[i]()}<p class="tiny soft" style="margin:10px 0 0">Once you answer, the card folds in two: your answer on the left, how it went on the right.</p></article>`;
+    const doingStrip = () => `<div class="card doing-strip" data-kind="practice"><div><b style="font-family:var(--display);font-size:17px;color:var(--teal-ink)">How you're doing</b><div class="tiny soft">CS 124 · Recursion · 6 to review</div></div>${DOING.map(([n, p, t, f]) => `<div class="cell"><b>${n}</b><div class="meter"><i style="width:${p}%"></i></div><span class="tagw ${t === "Solid" ? "solid" : "work"}">${t}</span> <span>· ${f.split(" · ")[0]}</span></div>`).join("")}</div>`;
+    const practiceTop = () => `${practiceHead()}${adjustBar(true)}${doingStrip()}
+      <div>${setHead()}<nav class="ribbon">${QS.map((q, i) => `<a data-go="${i}" data-r="${q.r}"${i === 3 ? ' class="here"' : ""}><span class="mark ${MARK[q.r][0]}">${q.r === "open" ? "" : MARK[q.r][1]}</span>Q${i + 1} · ${q.short}</a>`).join("")}</nav></div>`;
+    const practiceVariant = (v) => () => `${practiceTop()}<div class="qlist-b">${QS.map((q, i) => (v === "whole" ? qWhole(q, i) : qFold(q, i, v))).join("")}</div>`;
+
+    /* ---------- round two: C, more room on the topic page ---------- */
+    // The folder in two rows: name and Rename on top, then the ring, the numbers and the weekly line, with room between.
+    const sparkWide = () => { const w = 300, h = 64, xs = WEEKS.map((_, i) => 8 + i * ((w - 16) / (WEEKS.length - 1))), y = (v) => 10 + (100 - v) / 100 * (h - 28);
+      return `<svg class="spark" viewBox="0 0 ${w} ${h}" aria-hidden="true" style="height:64px"><polyline class="line" points="${WEEKS.map(([v], i) => `${xs[i]},${y(v)}`).join(" ")}"/>${WEEKS.map(([v], i) => `<circle class="dot" cx="${xs[i]}" cy="${y(v)}" r="3"/>`).join("")}<text x="0" y="${h}">4 weeks ago</text><text x="${w}" y="${h}" text-anchor="end">This week</text></svg>`; };
+    const roomyFolder = () => `<section class="folder roomy">${folderTab}<h3>Recursion</h3><p class="sub">CS 124 · 3 categories · 8 ideas · all time, since Nov 4</p><button class="btn rename">Rename topic</button>
+        <div class="roomy-row">${ring(69)}${fnums()}<div class="roomy-weeks"><p class="weeks-title">Week by week · <b style="color:#8ff0b5">↗ 79% this week</b>, up from 64%</p>${sparkWide()}</div></div></section>`;
+    // Strongest and needs work move onto the category dividers themselves, so they need no box of their own.
+    const FLAG = { "Recursion and memory": ["low", "Needs work"], "Writing and tracing": ["good", "Strongest"] };
+    const flag = (cat) => FLAG[cat] ? `<span class="dflag ${FLAG[cat][0]}">${FLAG[cat][1]}</span>` : "";
+    const ideasOf = (cat) => IDEAS.filter((i) => i[1] === cat).sort((a, b) => a[2] / a[3] - b[2] / b[3]);
+    const roomyCard = ([n, c, r, t, m, d]) => { const q = Math.round(r / t * 100); return `<div class="icard roomy ${band(q)}"><div class="nm"><span>${n}</span></div><div class="meta2"><span class="pc">${q}%</span><span class="tiny soft">${r} of ${t} right</span></div><div class="meta"><span class="marks">${marks(m)}</span><span>${d}</span></div></div>`; };
+    const sectionHead = (title, line, extra = "") => `<div class="band-head"><div><h3>${title}</h3><p>${line}</p></div>${extra}</div>`;
+    const cardsTable = `<span class="seg" style="font-size:13px"><button aria-pressed="true" style="padding:4px 12px">Cards</button><button aria-pressed="false" style="padding:4px 12px">Table</button></span>`;
+    const reports = () => `${sectionHead("How you answer", "By kind of question and by level.")}<div class="two roomy-two">${typeTable()}${levelTable()}</div>`;
+
+    /* C1: same arrangement, more room */
+    const topicRoomy = () => `${trailbar()}${roomyFolder()}
+      <div class="split roomy-split"><div class="bands">
+          <section>${sectionHead("Your ideas, filed by category", "Weakest at the top of each divider. Press a card to rename the idea or move it.", cardsTable)}
+            <div class="drawer roomy-drawer">${CATS.map(([cat, kind, p, rev]) => `<div class="divider roomy" data-kind="${kind}"><span class="dtab">${cat}</span><div class="dsum"><span>${p}% right · ${rev} to review</span>${flag(cat)}</div>${ideasOf(cat).map(roomyCard).join("")}</div>`).join("")}</div></section>
+          <section>${reports()}</section></div>
+        <aside class="side"><div class="keep">${workNext(false)}</div></aside></div>`;
+
+    /* C2: one band at a time, the full width, no side column */
+    const workNextWide = () => `<div class="note wide-note"><div><h3>Work on next</h3><p class="tiny soft" style="margin:0">Your latest answer was close or missed, or you get under 70% right. 6 questions are waiting for review.</p></div>
+        <ul>${IDEAS.slice(0, 3).map(([n, c, r, t, m]) => `<li><b>${n}</b><span class="tiny soft">${c} · ${r} of ${t} right</span><span class="marks">${marks(m)}</span></li>`).join("")}</ul><button class="btn teal">Practise this topic</button></div>`;
+    const topicBands = () => `${trailbar()}${roomyFolder()}
+      <div class="bands">
+        <section>${workNextWide()}</section>
+        <section>${sectionHead("Your ideas, filed by category", "Weakest at the top of each divider. Press a card to rename the idea or move it.", cardsTable)}
+          <div class="drawer roomy-drawer wide-drawer">${CATS.map(([cat, kind, p, rev]) => `<div class="divider roomy" data-kind="${kind}"><span class="dtab">${cat}</span><div class="dsum"><span>${p}% right · ${rev} to review</span>${flag(cat)}</div>${ideasOf(cat).map(roomyCard).join("")}</div>`).join("")}</div></section>
+        <section>${reports()}</section></div>`;
+
+    /* C3: a shelf per category, read one at a time */
+    const topicShelves = () => `${trailbar()}${roomyFolder()}
+      <div class="split roomy-split"><div class="bands">
+          <section>${sectionHead("Your ideas, shelved by category", "Weakest category first, weakest idea first on each shelf. Press a card to rename the idea or move it.", cardsTable)}
+            <div class="shelves">${CATS.map(([cat, kind, p, rev]) => `<div class="shelf" data-kind="${kind}"><div class="shelf-label"><b>${cat}</b><span>${p}% right</span><span>${rev} to review</span>${flag(cat)}</div><div class="shelf-cards">${ideasOf(cat).map(roomyCard).join("")}</div></div>`).join("")}</div></section>
+          <section>${reports()}</section></div>
+        <aside class="side"><div class="keep">${workNext(false)}</div></aside></div>`;
+
+    /* ---------- the options ---------- */
+    const OPTIONS = {
+      practice: [
+        { id: "A", title: "Hints you turn over", render: practiceVariant("hints"),
+          idea: "Before you answer, the right half holds two hint cards, face down. Turn one over when you want it; the first gives a nudge, the second a bigger one, and neither gives the answer away. Question 5 shows one turned over. Once you answer, the hints make way for the explanation, as before. This is step 2b from the plan (hints one at a time before the answer).",
+          plus: ["Help is right beside the question, at the moment you're stuck, and only if you ask for it.", "The hints are written along with the questions in the same AI request, so they cost nothing extra.", "The face-down cards give the half something to look at without asking anything of you."],
+          minus: ["Turning a hint over is a press, but nothing is required: you can answer straight away.", "Your choice to make: should a right answer after a hint count as fully right in your stats, or be marked as helped?"] },
+        { id: "B", title: "Your record on this idea", render: practiceVariant("record"),
+          idea: "Before you answer, the right half shows what the app already knows about the idea the question tests: how many you've got right, your last answers, its category and the question's level. Nothing to press. Question 5 tests an idea you haven't met yet, so it says so.",
+          plus: ["The app does the work: it brings up your record without you asking.", "Uses only what's already saved, so no AI is needed.", "You can see whether this is an idea you usually get or usually miss before you answer."],
+          minus: ["It gives no help with the question itself.", "Seeing a low record right before answering may not suit everyone. Worth trying it to see how it feels."] },
+        { id: "C", title: "Both: your record, then hints", pick: true, render: practiceVariant("both"),
+          idea: "A short line with your record on the idea at the top (nothing to press), and the two face-down hint cards below it. The half is full enough to feel finished without being busy. Once you answer, both make way for the explanation.",
+          plus: ["Something useful there whether or not you want help.", "Fills the half evenly, so answered and unanswered cards look alike in weight.", "Each part is small and quiet, so neither crowds the question."],
+          minus: ["Two kinds of thing in one half; I kept the record to one line so it doesn't compete.", "Same open question as A: how a right answer after a hint should count."] },
+        { id: "D", title: "One whole card until you answer", render: practiceVariant("whole"),
+          idea: "A different way out: an unanswered question isn't split at all. It's one card that uses the width for itself (here the code sits beside a 2 × 2 grid of choices, and the working box is wide). Once you answer, it folds in two and the explanation opens on the right.",
+          plus: ["No empty half, because there's no half until there's something to put in it.", "Choices in a grid are quicker to scan than a long list."],
+          minus: ["The card changes shape when you answer, which moves things under your eyes.", "No help before answering unless hints are added as well.", "Answered and unanswered cards look different, so the set looks less even."] },
+      ],
+      topic: [
+        { id: "A", title: "The same layout, with more room", render: topicRoomy,
+          idea: "Today's arrangement from round one, loosened. The folder gets two rows, so the numbers and weekly line no longer sit shoulder to shoulder. The idea cards have more space inside and between them, and each section has its heading outside its box with space above. Strongest and needs work move onto the dividers themselves, so the side column holds only Work on next.",
+          plus: ["The smallest change from the C you liked.", "One box fewer: the strongest and weakest categories are marked where they already are.", "Work on next stays in view, alone, so it doesn't compete with anything."],
+          minus: ["Three dividers side by side still put a lot in view at once.", "The page is longer than round one's C."] },
+        { id: "B", title: "One band at a time, across the page", render: topicBands,
+          idea: "No side column. The page is a series of full-width bands with clear space between them: the folder, then Work on next laid out across, then the drawer with wide dividers, then how you answer. You read one band at a time, and nothing sits beside what you're reading.",
+          plus: ["Nothing competes from the side; each band has the whole width to itself.", "The dividers are wide, so the cards inside them have room.", "The calmest to scroll through."],
+          minus: ["Work on next and Practise this topic scroll away once you move down.", "The cards in each divider stack downwards, so the drawer gets tall when one category has many ideas."] },
+        { id: "C", title: "A shelf per category", pick: true, render: topicShelves,
+          idea: "The drawer turned on its side: each category is a shelf of its own, with its name, % right, review count and Strongest or Needs work on the left, and its idea cards in a row on the right, weakest first. Shelves sit one above another with space between, so you take in one category at a time. Work on next stays in view on the right, alone.",
+          plus: ["You read a category as one line of cards, so it's easy to take in before moving on.", "A category with many ideas makes its shelf a little taller, not the whole page.", "Still the index look: labelled dividers, cards filed behind them."],
+          minus: ["Cards are narrower, so a long idea name wraps onto two lines.", "Further from round one's C than option A is."] },
+      ],
+    };
+
+    /* ---------- drawing and controls ---------- */
+    const box = document.getElementById("options");
+    function render() {
+      const opts = OPTIONS[SCREEN];
+      document.getElementById("jump").innerHTML = opts.map((o) => `<a href="#opt-${o.id}">${o.id}</a>`).join("");
+      box.innerHTML = opts.map((o) => `<section class="option" id="opt-${o.id}"><div class="option-head"><h2><span class="letter">${o.id}</span>${o.title}</h2>${o.pick ? '<span class="pick">My suggestion</span>' : ""}</div><p class="idea">${o.idea}</p>
+        <div class="frame-bar"><span>${SCREEN === "practice" ? "Practice tab · opened at question 4, not answered yet" : "A topic's page · Recursion"} · ${WIDTH} px wide</span><span>Scroll inside the frame</span></div>
+        <div class="frame"><div class="screen" style="width:${WIDTH}px">${sky()}<div class="app">${masthead()}${o.render()}</div></div></div>
+        <div class="verdict"><div class="plus"><h3>Good</h3><ul>${o.plus.map((p) => `<li>${p}</li>`).join("")}</ul></div><div class="minus"><h3>Watch out</h3><ul>${o.minus.map((p) => `<li>${p}</li>`).join("")}</ul></div></div></section>`).join("");
+      fit();
+      // practice frames open at question 4, the first one not answered yet
+      if (SCREEN === "practice") box.querySelectorAll(".screen").forEach((screen) => { const q = screen.querySelector("#q3"); if (q) screen.scrollTop = q.closest(".app").offsetTop + q.offsetTop - 140; });
+      // jump links inside a frame land at once (the app never scrolls smoothly by itself)
+      box.querySelectorAll("[data-go]").forEach((a) => a.addEventListener("click", () => {
+        const screen = a.closest(".screen"), target = screen.querySelector(`#q${a.dataset.go}`);
+        screen.scrollTop = target.closest(".app").offsetTop + target.offsetTop - 16;
+        screen.querySelectorAll(`[data-go]`).forEach((x) => x.classList.toggle("here", x.dataset.go === a.dataset.go));
+      }));
+    }
+    function fit() {
+      box.querySelectorAll(".frame").forEach((frame) => {
+        const screen = frame.querySelector(".screen"), scale = Math.min(1, frame.clientWidth / WIDTH);
+        screen.style.transform = `scale(${scale})`;
+        screen.style.height = `${frame.clientHeight / scale}px`;
+        screen.style.left = `${Math.max(0, (frame.clientWidth - WIDTH * scale) / 2)}px`;
+      });
+    }
+    function press(selector, button) { document.querySelectorAll(selector).forEach((b) => b.setAttribute("aria-pressed", String(b === button))); }
+    document.querySelectorAll("[data-screen]").forEach((b) => b.addEventListener("click", () => { SCREEN = b.dataset.screen; press("[data-screen]", b); render(); }));
+    document.querySelectorAll("[data-state]").forEach((b) => b.addEventListener("click", () => { STATE = b.dataset.state; press("[data-state]", b); render(); }));
+    document.querySelectorAll("[data-width]").forEach((b) => b.addEventListener("click", () => { WIDTH = Number(b.dataset.width); press("[data-width]", b); render(); }));
+    document.querySelectorAll("[data-theme-pick]").forEach((b) => b.addEventListener("click", () => { document.documentElement.dataset.theme = b.dataset.themePick; press("[data-theme-pick]", b); }));
+    addEventListener("resize", fit);
+    render();
+  </script>
+</body>
+</html>

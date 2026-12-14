@@ -1,0 +1,361 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>Study Coach mockups: the shelf woven into the card, and a star map of each idea</title>
+  <!-- Round five of the practice set (2026-12-02). From round four the student kept two options and combined them:
+       A, the study shelf, "to solve the issue these mockups were addressing", but it "feels like it's tacked onto the
+       top of the left of the card and pushing all the other stuff down ... it should still feel like a part of the
+       whole"; and D, the star map, which they "absolutely love" because it fits the glowing background, moved to the
+       right half in place of the idea bar, with better visuals (round four's felt "misplaced, chaotic") and a path
+       that differs between cards. Two ways to place the shelf, both with the new star map. The cards use the app's
+       own stylesheet (../../styles.css); questions and records are sample data. Not part of the app: open it at
+       http://localhost:8123/docs/mockups/practice-cards-2.html -->
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Literata:ital,opsz,wght@0,7..72,400..700;1,7..72,400..600&amp;family=Source+Code+Pro:wght@400;600&amp;family=Source+Sans+3:ital,wght@0,400..700;1,400&amp;display=swap">
+  <link rel="stylesheet" href="../../styles.css">
+  <style>
+    /* ---------- the page around the options ---------- */
+    .mock { max-width: 1180px; margin: 0 auto; padding: 32px 20px 90px; }
+    .mock > h1 { font-size: 32px; margin: 0 0 8px; }
+    .lede { max-width: 860px; margin: 0 0 12px; color: var(--ink-soft); }
+    .controls { position: sticky; top: 0; z-index: 5; display: flex; flex-wrap: wrap; align-items: center; gap: 10px 16px; padding: 10px 0; background: var(--paper); }
+    .controls .label { font-size: 13px; font-weight: 600; color: var(--ink-soft); }
+    .seg { display: inline-flex; border: 1px solid var(--line); border-radius: 8px; overflow: hidden; }
+    .seg button { padding: 6px 13px; border: 0; background: var(--surface); font-size: 14px; font-weight: 600; color: var(--ink-soft); }
+    .seg button[aria-pressed="true"] { background: var(--accent); color: var(--on-accent, var(--paper)); }
+    .jump { display: flex; gap: 6px; }
+    .jump a { padding: 3px 10px; border: 1px solid var(--line); border-radius: 6px; background: var(--surface); color: var(--ink); font-size: 13px; font-weight: 700; text-decoration: none; }
+    .option { margin-top: 34px; padding: 20px 20px 24px; background: var(--surface); border: 1px solid var(--line); border-radius: 12px; box-shadow: var(--shadow-card); scroll-margin-top: 64px; }
+    .option h2 { font-size: 24px; }
+    .option h2 b { display: inline-grid; place-items: center; width: 32px; height: 32px; margin-right: 8px; border-radius: 50%; background: var(--accent); color: var(--surface); font: 700 16px var(--font-body); vertical-align: 3px; }
+    .option > .idea { max-width: 900px; margin: 6px 0 16px; color: var(--ink-soft); }
+    .stage { margin: 0 auto; padding: 30px 0 4px; }
+    .verdict { display: grid; grid-template-columns: 1fr 1fr; gap: 14px 28px; margin-top: 18px; }
+    .verdict h3 { margin: 0 0 4px; font: 700 13px var(--font-mono); letter-spacing: 0.08em; text-transform: uppercase; }
+    .verdict .plus h3 { color: var(--good-ink); }
+    .verdict .minus h3 { color: var(--danger-ink); }
+    .verdict ul { margin: 0; padding-left: 18px; font-size: 15px; }
+    .verdict li { margin-bottom: 4px; }
+
+    /* Shared by the drawings: lines in the card's ink, fills in its soft tint, a second fill in the card colour. */
+    .deco { color: var(--hue-ink); pointer-events: none; }
+    .deco svg { display: block; overflow: visible; }
+    .deco .ln { fill: none; stroke: currentColor; stroke-width: 1.6; stroke-linecap: round; stroke-linejoin: round; }
+    .deco .f { fill: var(--hue-soft); stroke: currentColor; stroke-width: 1.6; stroke-linejoin: round; }
+    .deco .f2 { fill: var(--surface); stroke: currentColor; stroke-width: 1.6; stroke-linejoin: round; }
+    .deco .f3 { fill: color-mix(in srgb, var(--hue) 55%, var(--surface)); stroke: currentColor; stroke-width: 1.6; stroke-linejoin: round; }
+    .deco .ink { fill: currentColor; stroke: none; }
+
+    /* ---------- the star map: the right half's record of the idea, one star per answer ---------- */
+    .sky { position: relative; margin: 2px -4px 0; }
+    .sky svg { display: block; width: 100%; height: auto; overflow: visible; }
+    .sky .dust { fill: var(--ink); opacity: 0.2; }
+    .sky .haze { opacity: 0.5; }
+    [data-theme="light"] .sky .haze { opacity: 0.35; }
+    .sky .route { fill: none; stroke: var(--hue-ink); stroke-width: 1.3; stroke-linecap: round; opacity: 0.55; }
+    .sky .route-next { fill: none; stroke: var(--hue-ink); stroke-width: 1.2; stroke-dasharray: 3 4; stroke-linecap: round; opacity: 0.7; }
+    .sky .route-ahead { fill: none; stroke: var(--ink-soft); stroke-width: 1; stroke-dasharray: 0.1 5; stroke-linecap: round; stroke-width: 1.6; opacity: 0.6; }
+    .sky .unlit { fill: var(--ink-soft); opacity: 0.6; }
+    .sky .s-right { fill: var(--good); }
+    .sky .s-close { fill: var(--manila); }
+    .sky .s-missed { fill: none; stroke: var(--ink-soft); stroke-width: 1.3; }
+    .sky .s-missed-core { fill: var(--ink-soft); }
+    .sky .s-next { fill: color-mix(in srgb, var(--hue) 22%, transparent); stroke: var(--hue-ink); stroke-width: 1.7; stroke-dasharray: 4 2; transform-box: fill-box; transform-origin: center; animation: sky-waiting 2.8s ease-in-out infinite; }
+    .sky .s-new { transform-box: fill-box; transform-origin: center; animation: sky-lit 0.9s cubic-bezier(0.2, 0.8, 0.2, 1) both; }
+    @keyframes sky-waiting { 50% { opacity: 0.4; } }
+    @keyframes sky-lit { from { opacity: 0; transform: scale(0.2) rotate(-60deg); } }
+    @media (prefers-reduced-motion: reduce) { .sky .s-next, .sky .s-new { animation: none; } }
+    .sky-key { display: flex; flex-wrap: wrap; gap: 4px 14px; margin: 0; font-size: 13px; color: var(--ink-soft); }
+    .sky-key span { display: inline-flex; align-items: center; gap: 5px; }
+    .sky-key svg { width: 13px; height: 13px; overflow: visible; }
+    /* After answering, the star map moves under the explanation, with the answer's own star just lit. */
+    .sky-after { display: flex; flex-direction: column; gap: 6px; margin-top: auto; padding-top: 14px; border-top: 1px dashed var(--line); }
+    .sky-after .practice-record { font-size: 14px; }
+
+    /* ---------- shelf 1: the shelf is the floor of the question's header ---------- */
+    .ask-head { display: flex; align-items: flex-end; gap: 10px; margin: 0 -18px 8px; padding: 0 18px; }
+    .ask-head > .practice-q-title { flex: 0 1 auto; padding-bottom: 10px; }
+    .ask-head > .nook { flex: 1 1 0; min-width: 110px; align-self: stretch; display: flex; align-items: flex-end; justify-content: flex-end; }
+    .nook svg { display: block; width: 100%; max-height: 74px; }
+    /* The plank runs from the card's left edge to the dashed line between the halves, so the shelf is built into the card. */
+    .ask-head::after { content: ""; position: absolute; left: 0; right: 0; bottom: -7px; height: 7px; background: color-mix(in srgb, var(--hue) 20%, var(--surface-2)); border-top: 1.6px solid var(--hue-ink); border-bottom: 1px solid color-mix(in srgb, var(--hue-ink) 35%, transparent); }
+
+    /* ---------- shelf 2: things standing on the card's top edge, beside its tab ---------- */
+    .on-top .practice-list.is-folded { gap: 78px; padding-top: 58px; }
+    .cardtop { position: absolute; bottom: calc(100% - 2px); left: 0; right: 0; height: 66px; color: var(--hue-ink); pointer-events: none; }
+    .cardtop svg { display: block; width: 100%; height: 100%; overflow: visible; }
+  </style>
+</head>
+<body>
+<main class="mock">
+  <h1>The shelf woven into the card, and a star map of each idea</h1>
+  <p class="lede">You kept the study shelf for decoration and the star map for the right half. Both options below use the same new star map. They differ only in where the shelf goes, so it's part of the card instead of a strip pushing the question down. Use <b>Subject area</b>, <b>Light</b> and <b>1000 px</b> to compare. Questions and records are sample data.</p>
+  <div class="controls">
+    <span class="label">Subject area</span>
+    <div class="seg" data-control="subject"><button data-value="programming" aria-pressed="true">Programming</button><button data-value="quantitative">Math</button><button data-value="science">Science</button><button data-value="humanities">History</button><button data-value="language">Language</button></div>
+    <span class="label">Theme</span>
+    <div class="seg" data-control="theme"><button data-value="dark" aria-pressed="true">Dark</button><button data-value="light">Light</button></div>
+    <span class="label">Window</span>
+    <div class="seg" data-control="width"><button data-value="1088" aria-pressed="true">1280 px</button><button data-value="968">1000 px</button></div>
+    <nav class="jump"><a href="#opt-1">1</a><a href="#opt-2">2</a></nav>
+  </div>
+  <section class="option about-sky">
+    <h2>The star map, redrawn</h2>
+    <ul class="idea">
+      <li>Every idea has its own constellation, and the same idea always gets the same one, so you come to recognise it. There are eight shapes, each flipped and nudged differently, so no two cards in a set match.</li>
+      <li>Each answer you've given on the idea lights the next star along the shape: a glowing green star for right, a smaller amber one for partly, a dim ring for missed. Lines join the stars you've lit.</li>
+      <li>The rest of the shape waits as faint points, so you can see how far along you are. The star this answer will light pulses gently.</li>
+      <li>After you answer, the map moves under the explanation and your new star lights up with a short flare. There's no motion if your computer is set to reduce motion.</li>
+      <li>It replaces the bar. The words above it stay: the idea, how many you've got right, and Solid or Needs work.</li>
+    </ul>
+  </section>
+  <div id="options"></div>
+</main>
+<script type="module">
+// ---------- sample sets, one per subject area: an answered question, then two waiting ----------
+const SETS = {
+  programming: { course: "CS 124", questions: [
+    { kind: "multiple-choice", level: "Getting started", category: "Writing and tracing recursion", concept: "Base cases", prompt: "What stops a recursive function?", choices: ["A base case", "A loop", "A return type", "An import"], answer: "A base case", picked: "A base case", explain: "Without a base case it never stops.", record: ["right", "right", "missed", "right", "right"] },
+    { kind: "true-false", level: "Like the homework", category: "Recursion and memory", concept: "Memory use", prompt: "Recursion always uses less memory than a loop.", choices: ["True", "False"], record: ["missed", "close", "missed"] },
+    { kind: "problem", level: "Like a hard exam", category: "Writing and tracing recursion", concept: "Tracing a branching call tree", prompt: "Evaluate fib(4), where fib(n) = n for n ≤ 1, else fib(n−1) + fib(n−2).", record: [] },
+  ] },
+  quantitative: { course: "MATH 241", questions: [
+    { kind: "multiple-choice", level: "Getting started", category: "Partial derivative techniques", concept: "The chain rule", prompt: "What is the derivative of sin(x²)?", choices: ["2x cos(x²)", "cos(x²)", "2x sin(x²)", "cos(2x)"], answer: "2x cos(x²)", picked: "2x cos(x²)", explain: "Outer derivative cos(x²), times the inner derivative 2x.", record: ["right", "missed", "right", "right"] },
+    { kind: "true-false", level: "Like the homework", category: "Limits and continuity", concept: "Continuity and differentiability", prompt: "Every continuous function is differentiable.", choices: ["True", "False"], record: ["close", "missed"] },
+    { kind: "problem", level: "Like a hard exam", category: "Integrals", concept: "Area under a curve", prompt: "Find the area under y = x² between x = 0 and x = 3.", record: [] },
+  ] },
+  science: { course: "BIOL 201", questions: [
+    { kind: "multiple-choice", level: "Getting started", category: "Stages of photosynthesis", concept: "Light reactions", prompt: "Where do the light reactions of photosynthesis happen?", choices: ["Thylakoid membrane", "Stroma", "Cytoplasm", "Mitochondria"], answer: "Thylakoid membrane", picked: "Thylakoid membrane", explain: "Chlorophyll and the electron transport chain sit in the thylakoid membrane.", record: ["right", "right", "right", "close", "right"] },
+    { kind: "true-false", level: "Like the homework", category: "Steps of the cycle", concept: "The Krebs cycle", prompt: "The Krebs cycle uses oxygen directly.", choices: ["True", "False"], record: ["missed", "right", "missed"] },
+    { kind: "short-answer", level: "Like a hard exam", category: "Energy carriers", concept: "ATP synthase", prompt: "Why does ATP synthase need a proton gradient to make ATP?", record: [] },
+  ] },
+  humanities: { course: "HIST 277", questions: [
+    { kind: "multiple-choice", level: "Getting started", category: "Assimilation policies", concept: "Allotment Act", prompt: "What did the Dawes Act of 1887 do?", choices: ["Split tribal land into individual plots", "Created reservations", "Granted citizenship", "Ended treaty making"], answer: "Split tribal land into individual plots", picked: "Split tribal land into individual plots", explain: "Communal land was divided into allotments, and the “surplus” was sold off.", record: ["right", "missed", "right"] },
+    { kind: "true-false", level: "Like the homework", category: "Federal acts and laws", concept: "Indian Reorganization Act", prompt: "The Indian Reorganization Act of 1934 ended allotment.", choices: ["True", "False"], record: ["close", "missed", "missed"] },
+    { kind: "short-answer", level: "Like a hard exam", category: "Sovereignty and the courts", concept: "Termination policy", prompt: "Why did tribal nations push back against termination in the 1950s?", record: [] },
+  ] },
+  language: { course: "SPAN 202", questions: [
+    { kind: "multiple-choice", level: "Getting started", category: "Past tenses", concept: "Preterite or imperfect", prompt: "Cuando era niño, ___ al parque cada día.", choices: ["iba", "fui", "voy", "iré"], answer: "iba", picked: "iba", explain: "A repeated habit in the past takes the imperfect.", record: ["right", "missed", "right", "right"] },
+    { kind: "true-false", level: "Like the homework", category: "Ser and estar", concept: "Where events happen", prompt: "“Ser” is used to say where an event takes place.", choices: ["True", "False"], record: ["missed", "missed"] },
+    { kind: "short-answer", level: "Like a hard exam", category: "Time expressions", concept: "Hace … que", prompt: "Translate: I have lived here for three years.", record: [] },
+  ] },
+};
+const KIND_NAMES = { "multiple-choice": "Multiple choice", "true-false": "True or false", "short-answer": "Short answer", problem: "Worked problem" };
+const TOOLS = [["Make easier", "M12 5v14M6 13l6 6 6-6"], ["Make harder", "M12 19V5M6 11l6-6 6 6"], ["Add similar", "M12 5v14M5 12h14"], ["Swap", "M4 8h14l-4-4M20 16H6l4 4"]];
+
+let subject = "programming";
+
+/** A small whole number from text, the same every time, so a card keeps its look. */
+const hashOf = (text) => { let h = 2166136261; for (const c of text) h = Math.imul(h ^ c.codePointAt(0), 16777619) >>> 0; return h; };
+/** A seeded random stream for one card. */
+const rng = (seed) => () => { seed = (Math.imul(seed ^ (seed >>> 15), 2246822507) + 0x6d2b79f5) >>> 0; return (seed % 10000) / 10000; };
+// Each object stands on y = 0 and rises into negative y; w is how much shelf it takes.
+const OBJ = {
+  books: { w: 36, art: `<rect class="f" x="0" y="-54" width="10" height="54"/><rect class="f3" x="11" y="-64" width="11" height="64"/><rect class="f2" x="23" y="-46" width="11" height="46"/><path class="ln" d="M0-44h10M11-54h11M11-10h11M23-36h11"/>` },
+  plant: { w: 36, art: `<path class="f" d="M17-22c-11-3-16-13-13-27 9 4 14 13 13 27z"/><path class="f3" d="M18-24c3-13 10-19 17-21 1 10-6 19-17 21z"/><path class="f" d="M17-26c-2-12 1-24 6-32 4 9 1 23-6 32z"/><path class="f2" d="M5 0h24l3-20H2z"/>` },
+  mug: { w: 34, art: `<path class="f2" d="M2-30h20v24a6 6 0 0 1-6 6H8a6 6 0 0 1-6-6z"/><path class="ln" d="M22-24h3a5 5 0 0 1 0 10h-3"/><path class="ln" d="M8-37c-3-4 3-6 0-10M15-37c-3-4 3-6 0-10"/><path class="ln" d="M2-21h20"/>` },
+  lamp: { w: 44, art: `<path class="ln" d="M4 0h26M17 0v-5L9-34l18-16"/><path class="f3" d="M23-55l15 6-7 11z"/><circle class="f2" cx="9" cy="-34" r="3"/>` },
+  monitor: { w: 60, art: `<rect class="f2" x="0" y="-58" width="58" height="40" rx="3"/><path class="ln" d="M8-48h16M12-41h26M12-34h14M8-27h10M30-34h12"/><path class="ln" d="M29-18v14M15 0h28M20-4h18"/>` },
+  duck: { w: 38, art: `<ellipse class="f3" cx="15" cy="-9" rx="14" ry="9"/><circle class="f3" cx="23" cy="-23" r="7.5"/><path class="f2" d="M30-24l7 2-7 3z"/><circle class="ink" cx="24" cy="-25" r="1.3"/><path class="ln" d="M6-11c4 3 9 3 13 0"/>` },
+  graph: { w: 46, art: `<rect class="f2" x="2" y="-56" width="40" height="52" rx="3" transform="rotate(-4 22 -30)"/><path class="ln" d="M22-44L12-28M22-44l10 16M12-28l-4 14M12-28l6 14"/><circle class="f3" cx="22" cy="-44" r="4"/><circle class="f" cx="12" cy="-28" r="4"/><circle class="f" cx="32" cy="-28" r="4"/><circle class="f" cx="8" cy="-14" r="3.5"/><circle class="f" cx="18" cy="-14" r="3.5"/>` },
+  calculator: { w: 34, art: `<rect class="f" x="0" y="-48" width="30" height="48" rx="4"/><rect class="f2" x="5" y="-43" width="20" height="10" rx="1.5"/><path class="ln" d="M7-25h2M14-25h2M21-25h2M7-17h2M14-17h2M21-17h2M7-9h2M14-9h2M21-9h2"/>` },
+  protractor: { w: 54, art: `<path class="f2" d="M2 0a25 25 0 0 1 50 0z"/><path class="ln" d="M15 0a12 12 0 0 1 24 0M27 0v-25M9.3-17.7l3.5 3.5M44.7-17.7l-3.5 3.5M27-25v4M2.5-6.5l4 1M51.5-6.5l-4 1"/>` },
+  square: { w: 44, art: `<path class="f3" d="M2 0V-54L40 0Z"/><path class="f2" d="M9-8V-32L26-8Z"/><path class="ln" d="M2-46h4M2-38h4M2-30h4M2-22h4M2-14h4"/>` },
+  flask: { w: 38, art: `<path class="f2" d="M12-58h12M14-58v18L2-6a4 4 0 0 0 3 6h26a4 4 0 0 0 3-6L22-40v-18"/><path class="f3" d="M7-14h22l4 8a4 4 0 0 1-3 6H6a4 4 0 0 1-3-6z"/><circle class="f2" cx="14" cy="-22" r="2.5"/><circle class="f2" cx="20" cy="-30" r="1.8"/>` },
+  tubes: { w: 46, art: `<path class="f2" d="M8-52v38a3.5 3.5 0 0 0 7 0v-38M19-56v42a3.5 3.5 0 0 0 7 0v-42M30-50v36a3.5 3.5 0 0 0 7 0v-36"/><path class="f3" d="M8-26h7v12a3.5 3.5 0 0 1-7 0zM19-34h7v20a3.5 3.5 0 0 1-7 0zM30-22h7v8a3.5 3.5 0 0 1-7 0z"/><path class="ln" d="M2-24h42M4-24V0M42-24V0"/>` },
+  microscope: { w: 44, art: `<path class="f" d="M4 0h32v-6H4z"/><path class="ln" d="M28-6c8-10 7-30-6-38"/><path class="f2" d="M12-56l9-6 10 16-9 6z"/><path class="ln" d="M17-42l-3 18h16"/><circle class="f3" cx="22" cy="-45" r="3"/>` },
+  scroll: { w: 54, art: `<rect class="f2" x="8" y="-44" width="38" height="32"/><rect class="f3" x="2" y="-48" width="9" height="40" rx="4.5"/><rect class="f3" x="43" y="-48" width="9" height="40" rx="4.5"/><path class="ln" d="M16-36h22M16-29h18M16-22h22"/><path class="ln" d="M6 0h42"/>` },
+  hourglass: { w: 32, art: `<path class="ln" d="M2-58h26M2 0h26"/><path class="f2" d="M6-58c0 15 16 17 16 29S6-14 6 0h16c0-14-16-17-16-29s16-14 16-29z"/><path class="f3" d="M9 0c2-6 10-6 12 0zM10-50h10c-1 6-4 9-5 10-1-1-4-4-5-10z"/>` },
+  quill: { w: 40, art: `<path class="f2" d="M14-14C19-30 27-48 37-62 33-45 26-30 18-14z"/><path class="ln" d="M16-14L34-57"/><path class="f3" d="M3 0h22v-12a4 4 0 0 0-4-4H7a4 4 0 0 0-4 4z"/>` },
+  globe: { w: 40, art: `<path class="ln" d="M8 0h22M19 0v-9"/><circle class="f2" cx="19" cy="-32" r="15"/><ellipse class="ln" cx="19" cy="-32" rx="6" ry="15"/><path class="ln" d="M4-32h30M6-40h26M6-24h26"/><path class="ln" d="M36-44a20 20 0 0 1-30 26"/>` },
+  cards: { w: 46, art: `<rect class="f" x="2" y="-36" width="36" height="26" rx="3" transform="rotate(-9 20 -23)"/><rect class="f2" x="7" y="-30" width="36" height="26" rx="3"/><path class="ln" d="M13-21h22M13-14h14"/>` },
+  dictionary: { w: 32, art: `<rect class="f3" x="0" y="-52" width="26" height="52" rx="2"/><path class="ln" d="M0-44h26M0-8h26M8-30h10"/><path class="f2" d="M26-38h4v7h-4zM26-26h4v7h-4z"/>` },
+  sign: { w: 40, art: `<path class="ln" d="M20 0v-32"/><path class="f2" d="M4-58h26l6 6-6 6H4z"/><path class="f" d="M36-40H10l-6 6 6 6h26z"/><path class="ln" d="M10-52h14M14-34h14"/>` },
+};
+const SHELF_OBJECTS = {
+  programming: ["monitor", "duck", "graph"], quantitative: ["calculator", "protractor", "square"], science: ["flask", "tubes", "microscope"],
+  humanities: ["scroll", "hourglass", "quill", "globe"], language: ["cards", "dictionary", "sign", "globe"],
+};
+
+// ---------- the star map ----------
+// Eight constellation shapes, seven places each, in the order answers light them (x and y from 0 to 1).
+// "close" joins two places with one more line, for the shapes that end in a loop.
+const SHAPES = [
+  { pts: [[0.03, 0.8], [0.17, 0.58], [0.32, 0.47], [0.49, 0.44], [0.65, 0.52], [0.8, 0.38], [0.96, 0.18]] },
+  { pts: [[0.04, 0.3], [0.19, 0.38], [0.33, 0.33], [0.47, 0.46], [0.5, 0.82], [0.73, 0.86], [0.76, 0.52]], close: [6, 3] },
+  { pts: [[0.04, 0.28], [0.21, 0.7], [0.39, 0.36], [0.56, 0.78], [0.74, 0.3], [0.86, 0.62], [0.97, 0.44]] },
+  { pts: [[0.03, 0.56], [0.18, 0.3], [0.34, 0.46], [0.5, 0.74], [0.65, 0.58], [0.8, 0.3], [0.96, 0.42]] },
+  { pts: [[0.04, 0.86], [0.17, 0.7], [0.29, 0.52], [0.45, 0.5], [0.57, 0.3], [0.75, 0.26], [0.94, 0.1]] },
+  { pts: [[0.06, 0.3], [0.24, 0.22], [0.42, 0.32], [0.52, 0.58], [0.63, 0.82], [0.8, 0.74], [0.94, 0.5]] },
+  { pts: [[0.05, 0.68], [0.21, 0.8], [0.36, 0.58], [0.52, 0.64], [0.62, 0.36], [0.8, 0.24], [0.94, 0.4]], close: [6, 4] },
+  { pts: [[0.04, 0.5], [0.2, 0.52], [0.36, 0.4], [0.52, 0.48], [0.66, 0.26], [0.8, 0.62], [0.95, 0.72]] },
+];
+const SKY_W = 440, SKY_H = 150;
+let skyCount = 0;
+
+/** A four-pointed star centred on (x, y). */
+const sparkle = (x, y, r) => {
+  const k = r * 0.24;
+  return `M${x} ${y - r}C${x + k} ${y - k} ${x + k} ${y - k} ${x + r} ${y}C${x + k} ${y + k} ${x + k} ${y + k} ${x} ${y + r}C${x - k} ${y + k} ${x - k} ${y + k} ${x - r} ${y}C${x - k} ${y - k} ${x - k} ${y - k} ${x} ${y - r}z`;
+};
+
+/** The places of one idea's constellation: its shape, flipped or not, nudged and turned a little, all from the idea's name. */
+function placesFor(concept) {
+  const seed = hashOf(concept);
+  const next = rng(seed);
+  const shape = SHAPES[seed % SHAPES.length];
+  const flip = (seed >>> 5) % 2 === 1;
+  const turn = (next() - 0.5) * 0.16;
+  let pts = shape.pts.map(([x, y]) => [(flip ? 1 - x : x) + (next() - 0.5) * 0.05, y + (next() - 0.5) * 0.08]);
+  let close = shape.close;
+  // A flipped shape is read backwards, so answers still light it from the left.
+  if (flip) { pts = pts.reverse(); close = close && close.map((n) => 6 - n); }
+  const cos = Math.cos(turn), sin = Math.sin(turn);
+  const places = pts.map(([x, y]) => {
+    const dx = x - 0.5, dy = (y - 0.5) * (SKY_H / SKY_W);
+    return [24 + (0.5 + dx * cos - dy * sin) * (SKY_W - 48), 20 + (0.5 + (dx * sin + dy * cos) * (SKY_W / SKY_H)) * (SKY_H - 40)];
+  });
+  return { places, close, seed };
+}
+
+/** The star map for one idea: answers is the record, oldest first; waiting adds the star this answer will light. */
+function skyMap(concept, answers, { waiting = true, newest = false } = {}) {
+  const { places, close, seed } = placesFor(concept);
+  const id = `sky${skyCount += 1}`;
+  const shown = answers.slice(-(waiting ? 6 : 7));
+  const lit = shown.length;
+  const dustRng = rng(seed ^ 0x9e3779b9);
+  const dust = Array.from({ length: 30 }, () => `<circle class="dust" cx="${(dustRng() * SKY_W).toFixed(1)}" cy="${(dustRng() * SKY_H).toFixed(1)}" r="${(0.5 + dustRng() * 0.8).toFixed(2)}"/>`).join("");
+  const edges = places.slice(1).map((_, k) => [k, k + 1]);
+  if (close) edges.push(close);
+  const line = ([a, b]) => {
+    const kind = a < lit && b < lit ? "route" : waiting && Math.max(a, b) === lit && Math.min(a, b) === lit - 1 ? "route-next" : "route-ahead";
+    return `<path class="${kind}" d="M${places[a][0].toFixed(1)} ${places[a][1].toFixed(1)}L${places[b][0].toFixed(1)} ${places[b][1].toFixed(1)}"/>`;
+  };
+  const star = ([x, y], k) => {
+    const outcome = shown[k];
+    const fresh = newest && k === lit - 1 ? " s-new" : "";
+    if (outcome === "right") return `<g class="${fresh.trim()}"><circle cx="${x}" cy="${y}" r="20" fill="url(#${id}-good)" class="haze"/><path class="s-right" d="${sparkle(x, y, 9)}"/></g>`;
+    if (outcome === "close") return `<g class="${fresh.trim()}"><circle cx="${x}" cy="${y}" r="14" fill="url(#${id}-close)" class="haze"/><path class="s-close" d="${sparkle(x, y, 6.5)}"/></g>`;
+    if (outcome === "missed") return `<g class="${fresh.trim()}"><circle class="s-missed" cx="${x}" cy="${y}" r="4"/><circle class="s-missed-core" cx="${x}" cy="${y}" r="1.4"/></g>`;
+    if (waiting && k === lit) return `<g><circle cx="${x}" cy="${y}" r="18" fill="url(#${id}-next)" class="haze"/><path class="s-next" d="${sparkle(x, y, 11)}"/></g>`;
+    return `<circle class="unlit" cx="${x}" cy="${y}" r="2.2"/>`;
+  };
+  const counts = ["right", "close", "missed"].map((o) => answers.filter((a) => a === o).length);
+  const label = answers.length
+    ? `${answers.length} answers on ${concept}: ${counts[0]} right, ${counts[1]} partly, ${counts[2]} missed`
+    : `No answers on ${concept} yet`;
+  return `<div class="sky"><svg viewBox="0 0 ${SKY_W} ${SKY_H}" role="img" aria-label="${label}">
+    <defs><radialGradient id="${id}-good"><stop offset="0" style="stop-color: var(--good); stop-opacity: 0.55"/><stop offset="1" style="stop-color: var(--good); stop-opacity: 0"/></radialGradient>
+      <radialGradient id="${id}-close"><stop offset="0" style="stop-color: var(--manila); stop-opacity: 0.5"/><stop offset="1" style="stop-color: var(--manila); stop-opacity: 0"/></radialGradient>
+      <radialGradient id="${id}-next"><stop offset="0" style="stop-color: var(--hue); stop-opacity: 0.4"/><stop offset="1" style="stop-color: var(--hue); stop-opacity: 0"/></radialGradient></defs>
+    ${dust}${edges.map(line).join("")}${places.map(star).join("")}</svg></div>`;
+}
+
+const KEY = `<p class="sky-key" aria-hidden="true">
+  <span><svg viewBox="-7 -7 14 14"><path class="s-right" style="fill: var(--good)" d="${sparkle(0, 0, 6.5)}"/></svg>Right</span>
+  <span><svg viewBox="-7 -7 14 14"><path style="fill: var(--manila)" d="${sparkle(0, 0, 5)}"/></svg>Partly</span>
+  <span><svg viewBox="-7 -7 14 14"><circle cx="0" cy="0" r="3.6" fill="none" stroke="var(--ink-soft)" stroke-width="1.3"/></svg>Missed</span>
+  <span><svg viewBox="-7 -7 14 14"><path fill="none" stroke="var(--hue-ink)" stroke-width="1.3" stroke-dasharray="2.2 2.2" d="${sparkle(0, 0, 6.5)}"/></svg>This answer</span></p>`;
+
+const levelWord = (record) => (record.filter((r) => r === "right").length / record.length >= 0.7 ? "Solid" : "Needs work");
+
+/** The right half: the star map in place of the bar, before and after answering. */
+function sideHalf(q, answered) {
+  const right = q.record.filter((r) => r === "right").length;
+  if (answered) {
+    const after = [...q.record, "right"];
+    return `<p class="practice-side-label">How it went</p><p class="practice-feedback right"><strong>Right.</strong></p><p class="practice-explain">${q.explain}</p><details class="practice-all-notes"><summary>Why each choice is right or wrong</summary></details>
+      <div class="sky-after"><p class="practice-record"><strong>${q.concept}</strong> · ${right + 1} of ${after.length} right<span class="practice-record-level">${levelWord(after)}</span></p>${skyMap(q.concept, after, { waiting: false, newest: true })}</div>`;
+  }
+  const head = q.record.length
+    ? `<p class="practice-record"><strong>${q.concept}</strong> · ${right} of ${q.record.length} right<span class="practice-record-level">${levelWord(q.record)}</span></p>`
+    : `<p class="practice-record"><strong>First question on ${q.concept}</strong></p><p class="practice-record-note">Your first answer lights the first star of this idea.</p>`;
+  return `<p class="practice-side-label">This idea so far</p>${head}${skyMap(q.concept, q.record)}${KEY}
+    <p class="practice-q-wait">${q.choices ? "Choose an answer and the explanation opens here, beside the question." : "Check your answer and the model answer opens here, beside it."}</p>`;
+}
+
+// ---------- the shelf's things, laid out for a given width ----------
+/** Picks things for one card's shelf, its subject's own and an everyday one or two, in an order of its own. */
+function shelfThings(q, count) {
+  const next = rng(hashOf(q.prompt));
+  const everyday = ["books", "plant", "mug", "lamp"].sort(() => next() - 0.5).slice(0, count > 3 ? 2 : 1);
+  const own = [...SHELF_OBJECTS[subject]].sort(() => next() - 0.5).slice(0, count - everyday.length);
+  return { things: [...own, ...everyday].sort(() => next() - 0.5), next };
+}
+
+/** Shelf 1: three or four things beside the title, standing on the plank under the header. */
+function nook(q) {
+  const { things, next } = shelfThings(q, 4);
+  let x = 4;
+  const placed = things.map((name) => { const at = x; x += OBJ[name].w + 10 + next() * 18; return `<g transform="translate(${at.toFixed(0)} 70)">${OBJ[name].art}</g>`; });
+  return `<div class="nook deco" aria-hidden="true"><svg viewBox="0 0 ${Math.ceil(x)} 72" preserveAspectRatio="xMaxYMax meet">${placed.join("")}</svg></div>`;
+}
+
+/** Shelf 2: things spread along the card's top edge, after its tab, with gaps of different sizes. */
+function cardTop(q, width) {
+  const { things, next } = shelfThings(q, 5);
+  let x = 190 + next() * 50;
+  const room = width - 30;
+  const placed = [];
+  for (const name of things) {
+    if (x + OBJ[name].w > room) break;
+    placed.push(`<g transform="translate(${x.toFixed(0)} 66)">${OBJ[name].art}</g>`);
+    x += OBJ[name].w + 40 + next() * 120;
+  }
+  return `<div class="cardtop deco" aria-hidden="true"><svg viewBox="0 0 ${width} 66" preserveAspectRatio="xMinYMax meet">${placed.join("")}</svg></div>`;
+}
+
+// ---------- the card, as the app draws it (src/practice-question.js, folded) ----------
+function card(q, i, shelfPlace, width) {
+  const answered = Boolean(q.picked);
+  const choices = q.choices ? `<div class="practice-choices">${q.choices.map((c) => `<button type="button" class="practice-choice${answered && c === q.answer ? " right" : ""}"${answered ? " disabled" : ""}>${c}</button>`).join("")}</div>` : "";
+  const written = !q.choices ? `<label class="practice-answer-label">${q.kind === "problem" ? "Your working" : "Your answer"}</label><textarea rows="${q.kind === "problem" ? 4 : 3}" placeholder="${q.kind === "problem" ? "Work it out here, ending with your answer" : "Your answer"}"></textarea><button type="button" class="btn">Check my answer</button>` : "";
+  const tools = `<div class="practice-tools">${TOOLS.map(([label, d]) => `<button type="button" class="btn practice-tool${answered && label === "Make harder" ? " suggested" : ""}"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="${d}"/></svg>${label}</button>`).join("")}</div>`;
+  const title = `<div class="practice-q-title"><p class="practice-category">${q.category}</p><p class="practice-concept">${q.concept}</p><p class="practice-q-label">Question ${i + 1} · ${KIND_NAMES[q.kind]}</p>
+        <p class="practice-q-level" data-kind="level"><span class="why-icon" aria-hidden="true"><svg viewBox="0 0 24 24" width="20" height="20" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M5 20v-5M12 20V10M19 20V4"/></svg></span>${q.level}</p></div>`;
+  const head = shelfPlace === "nook" ? `<div class="ask-head">${title}${nook(q)}</div>` : title;
+  return `<li class="practice-question is-folded" data-outcome="${answered ? "right" : ""}">
+    ${shelfPlace === "top" ? cardTop(q, width) : ""}
+    <p class="practice-q-tab">Q${i + 1} · ${answered ? "✓ Right" : "Not answered yet"}</p>
+    <div class="practice-q-ask">${head}<div class="practice-prompt"><p>${q.prompt}</p></div>${choices}${written}${tools}</div>
+    <div class="practice-q-side">${sideHalf(q, answered)}</div></li>`;
+}
+
+// ---------- the options ----------
+const OPTIONS = [
+  { id: "1", title: "The shelf under the header", place: "nook", wrap: "",
+    idea: "The things stand beside the idea's name, in the space that was empty, on a shelf built into the card. The shelf runs from the card's edge to the line between the halves and also separates the header from the question.",
+    plus: ["Uses space that was empty, so the question moves down by only the shelf's thickness.", "The shelf is part of the card's layout: it divides the header from the question.", "The things sit right next to the idea, so they read as that card's own."],
+    minus: ["A long idea name leaves less room, so the things get smaller.", "At 1000 px there's room for three or four small things."] },
+  { id: "2", title: "Things standing on the card", place: "top", wrap: "on-top",
+    idea: "The things stand on the card's top edge, beside its tab, like things on top of a filing drawer. The card itself is the shelf, and nothing inside it moves.",
+    plus: ["Nothing inside the card moves at all.", "Room for more and bigger things, spread across the whole card.", "Fits the index-card look: the tab and the things share the card's edge."],
+    minus: ["Cards sit about 30 px further apart to make room.", "The things are outside the card, so they belong to it a little less than option 1's."] },
+];
+
+function draw() {
+  const width = Number(document.querySelector('[data-control="width"] [aria-pressed="true"]').dataset.value);
+  skyCount = 0;
+  document.getElementById("options").innerHTML = OPTIONS.map((option) => `<section class="option ${option.wrap}" id="opt-${option.id}"><h2><b>${option.id}</b>${option.title}</h2><p class="idea">${option.idea}</p>
+    <div class="stage" style="width:${width}px" data-kind="practice"><ol class="practice-list is-folded">${SETS[subject].questions.map((q, i) => card(q, i, option.place, width)).join("")}</ol></div>
+    <div class="verdict"><div class="plus"><h3>Good</h3><ul>${option.plus.map((t) => `<li>${t}</li>`).join("")}</ul></div><div class="minus"><h3>Watch out</h3><ul>${option.minus.map((t) => `<li>${t}</li>`).join("")}</ul></div></div></section>`).join("");
+}
+
+for (const group of document.querySelectorAll("[data-control]")) {
+  group.addEventListener("click", (event) => {
+    const pressed = event.target.closest("button");
+    if (!pressed) return;
+    group.querySelectorAll("button").forEach((b) => b.setAttribute("aria-pressed", String(b === pressed)));
+    if (group.dataset.control === "theme") document.documentElement.dataset.theme = pressed.dataset.value;
+    if (group.dataset.control === "subject") subject = pressed.dataset.value;
+    draw();
+  });
+}
+draw();
+</script>
+</body>
+</html>

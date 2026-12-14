@@ -1,0 +1,520 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>Study Coach mockups: using the full width</title>
+  <!-- Mockups for visual refresh step 4 (2026-11-29). Not part of the app and never published: open it at
+       http://localhost:8123/docs/mockups/full-width.html. Colours, fonts and wording are the app's own; numbers are
+       sample data. Each frame is a 1440 x 900 screen shrunk to fit; "View full size" shows it at your window's size. -->
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Literata:ital,opsz,wght@0,7..72,400..700;1,7..72,400..600&amp;family=Source+Code+Pro:wght@400;600&amp;family=Source+Sans+3:ital,wght@0,400..700;1,400&amp;display=swap">
+  <style>
+    /* The app's own colour tokens (styles.css), dark first. */
+    :root {
+      color-scheme: dark;
+      --paper: #17151f; --surface: #1e1b29; --surface-2: #221f2f; --ink: #eae7f2; --ink-soft: #a79fbd; --line: #332e44;
+      --accent: #a296e8; --accent-strong: #c3b9f5; --accent-soft: #2b2645;
+      --manila: #e0a94c; --manila-soft: #33270f; --manila-ink: #e0a94c;
+      --danger: #e8837a; --danger-soft: #341c1a; --danger-ink: #f0a39b;
+      --good: #72d39b; --good-soft: #17301f; --good-ink: #72d39b;
+      --teal: #6fd0cf; --teal-soft: #12302f; --teal-ink: #8fe0df;
+      --info: #8dbcf0; --info-soft: #16283a; --info-ink: #8dbcf0;
+      --graphite: #c9ced6; --graphite-soft: #2a2c31; --graphite-ink: #c9ced6;
+      --on-accent: #17151f;
+      --shadow-card: 0 1px 2px rgba(0, 0, 0, 0.45), 0 6px 18px rgba(0, 0, 0, 0.35);
+      --cloud: 0.16; --mote: rgba(225, 215, 255, 0.75);
+      --page-bg: #100e16; --sheet: #1a1824;
+      --display: "Literata", Georgia, serif; --body: "Source Sans 3", system-ui, sans-serif; --mono: "Source Code Pro", Menlo, monospace;
+    }
+    :root[data-theme="light"] {
+      color-scheme: light;
+      --paper: #f4f3f7; --surface: #ffffff; --surface-2: #fbfaf5; --ink: #211e2b; --ink-soft: #655d78; --line: #dad4e6;
+      --accent: #4c3f91; --accent-strong: #3a2f73; --accent-soft: #ece9f8;
+      --manila: #b0791e; --manila-soft: #f6ead3; --manila-ink: #7a4f0f;
+      --danger: #b8433a; --danger-soft: #fbeae8; --danger-ink: #93342b;
+      --good: #23744a; --good-soft: #e1f2e8; --good-ink: #1a5c39;
+      --teal: #1d7a7a; --teal-soft: #dff1f0; --teal-ink: #155c5c;
+      --info: #2f6a9e; --info-soft: #e4eff8; --info-ink: #1f5280;
+      --graphite: #4a4f57; --graphite-soft: #e9eaed; --graphite-ink: #3b4048;
+      --on-accent: #ffffff;
+      --shadow-card: 0 1px 2px rgba(32, 28, 46, 0.07), 0 6px 16px rgba(32, 28, 46, 0.06);
+      --cloud: 0.2; --mote: rgba(76, 63, 145, 0.45);
+      --page-bg: #e6e3ee; --sheet: #ffffff;
+    }
+
+    * { box-sizing: border-box; }
+    body { margin: 0; background: var(--page-bg); color: var(--ink); font: 16px/1.5 var(--body); }
+    button { font: inherit; color: inherit; cursor: pointer; }
+
+    /* ---------- the mockup page around the frames ---------- */
+    .page { max-width: 1240px; margin: 0 auto; padding: 32px 20px 90px; }
+    .page > h1 { font: 600 34px/1.2 var(--display); margin: 0 0 8px; }
+    .lede { max-width: 780px; color: var(--ink-soft); margin: 0 0 10px; }
+    .rules { display: flex; flex-wrap: wrap; gap: 8px; margin: 14px 0 18px; padding: 0; list-style: none; }
+    .rules li { padding: 4px 12px; border-radius: 999px; background: var(--accent-soft); color: var(--accent-strong); font-size: 14px; font-weight: 600; }
+    .controls { position: sticky; top: 0; z-index: 5; display: flex; flex-wrap: wrap; align-items: center; gap: 10px 18px; padding: 10px 0; background: var(--page-bg); }
+    .seg { display: inline-flex; border: 1px solid var(--line); border-radius: 8px; overflow: hidden; }
+    .seg button { padding: 6px 14px; border: 0; background: var(--surface); font-weight: 600; font-size: 14px; color: var(--ink-soft); }
+    .seg button[aria-pressed="true"] { background: var(--accent); color: var(--on-accent); }
+    .controls .hint { font-size: 14px; color: var(--ink-soft); }
+    .option { margin-top: 34px; padding: 18px; border-radius: 12px; background: var(--sheet); box-shadow: var(--shadow-card); }
+    .option-head { display: flex; flex-wrap: wrap; align-items: baseline; gap: 6px 12px; margin-bottom: 4px; }
+    .option-head h2 { font: 600 24px/1.25 var(--display); margin: 0; }
+    .pick { padding: 2px 10px; border-radius: 999px; background: var(--good-soft); color: var(--good-ink); font-size: 13px; font-weight: 700; }
+    .option > .idea { margin: 0 0 12px; color: var(--ink-soft); max-width: 860px; }
+    .frame-bar { display: flex; align-items: center; justify-content: space-between; gap: 10px; margin-bottom: 8px; font-size: 13px; color: var(--ink-soft); }
+    .full-btn { padding: 5px 12px; border: 1px solid var(--line); border-radius: 6px; background: var(--surface); font-weight: 600; font-size: 13px; }
+    .frame { position: relative; width: 100%; aspect-ratio: 1440 / 900; overflow: hidden; border: 1px solid var(--line); border-radius: 10px; }
+    .frame > .screen { position: absolute; top: 0; left: 0; width: 1440px; height: 900px; transform-origin: 0 0; }
+    .notes { display: grid; grid-template-columns: repeat(auto-fit, minmax(260px, 1fr)); gap: 14px 24px; margin-top: 14px; }
+    .notes h3 { margin: 0 0 4px; font: 700 13px var(--mono); letter-spacing: 0.08em; text-transform: uppercase; color: var(--ink-soft); }
+    .notes ul { margin: 0; padding-left: 18px; font-size: 15px; }
+    .notes li { margin-bottom: 4px; }
+    .new { padding: 0 6px; border-radius: 4px; background: var(--manila-soft); color: var(--manila-ink); font-size: 12px; font-weight: 700; }
+    .overlay { position: fixed; inset: 0; z-index: 20; display: none; }
+    .overlay.open { display: block; }
+    .overlay > .screen { position: absolute; inset: 0; }
+    .overlay-close { position: fixed; top: 12px; right: 16px; z-index: 21; padding: 8px 14px; border: 1px solid var(--line); border-radius: 8px; background: var(--surface); font-weight: 700; box-shadow: var(--shadow-card); }
+
+    /* ---------- the mini app inside each frame (scoped to .screen) ---------- */
+    .screen { overflow-y: auto; overflow-x: hidden; background: var(--paper); color: var(--ink); font-size: 16px; }
+    .screen .sky { position: sticky; top: 0; height: 0; z-index: 0; }
+    .screen .sky-inner { position: absolute; top: 0; left: 0; width: 100%; height: 900px; overflow: hidden; pointer-events: none; }
+    .screen .cloud { position: absolute; width: 560px; height: 560px; border-radius: 50%; background: radial-gradient(circle, var(--c) 0%, transparent 68%); opacity: var(--cloud); }
+    .screen .mote { position: absolute; width: var(--s, 3px); height: var(--s, 3px); border-radius: 50%; background: var(--mote); box-shadow: 0 0 6px var(--mote); }
+    @media (prefers-reduced-motion: no-preference) {
+      .screen .mote { animation: rise var(--t, 160s) linear infinite; animation-delay: var(--d, 0s); }
+      .screen .cloud { animation: drift 90s ease-in-out infinite alternate; }
+    }
+    @keyframes rise { from { transform: translateY(0); } to { transform: translateY(-900px); } }
+    @keyframes drift { from { transform: translate(0, 0); } to { transform: translate(60px, -40px); } }
+
+    .app { position: relative; z-index: 1; margin: 0 auto; padding: 28px 24px 64px; display: flex; flex-direction: column; gap: 22px; }
+    .masthead { position: relative; display: flex; align-items: center; justify-content: space-between; gap: 18px; padding-bottom: 20px; }
+    .masthead::after { content: ""; position: absolute; inset: auto 0 0 0; height: 3px; border-radius: 3px; background: linear-gradient(90deg, var(--accent), var(--manila)); }
+    .eyebrow { margin: 0 0 6px; font: 12px var(--mono); letter-spacing: 0.14em; text-transform: uppercase; color: var(--accent); }
+    .masthead h1 { margin: 0; font: 600 40px/1.15 var(--display); }
+    .tagline { margin: 8px 0 0; color: var(--ink-soft); }
+    .scene { flex: none; width: 112px; height: 84px; }
+
+    [data-kind="struggle"], [data-kind="coach"] { --hue: var(--accent); --hue-soft: var(--accent-soft); --hue-ink: var(--accent-strong); }
+    [data-kind="material"], [data-kind="library"] { --hue: var(--info); --hue-soft: var(--info-soft); --hue-ink: var(--info-ink); }
+    [data-kind="task"], [data-kind="done"] { --hue: var(--good); --hue-soft: var(--good-soft); --hue-ink: var(--good-ink); }
+    [data-kind="horizon"], [data-kind="history"] { --hue: var(--manila); --hue-soft: var(--manila-soft); --hue-ink: var(--manila-ink); }
+    [data-kind="subject"], [data-kind="practice"] { --hue: var(--teal); --hue-soft: var(--teal-soft); --hue-ink: var(--teal-ink); }
+    [data-kind="miss"] { --hue: var(--danger); --hue-soft: var(--danger-soft); --hue-ink: var(--danger-ink); }
+    [data-kind="proven"] { --hue: var(--graphite); --hue-soft: var(--graphite-soft); --hue-ink: var(--graphite-ink); }
+
+    .tabs { display: flex; gap: 8px; margin-top: -8px; }
+    .tab { min-height: 44px; padding: 8px 16px; background: none; border: 1px solid transparent; border-bottom: 3px solid var(--hue); border-radius: 8px 8px 0 0; font-weight: 600; color: var(--ink-soft); }
+    .tab:hover { background: var(--hue-soft); color: var(--hue-ink); }
+    .tab.on { color: var(--hue-ink); background: var(--hue-soft); border-color: var(--hue); }
+
+    .icon { flex: none; display: grid; place-items: center; width: 34px; height: 34px; border-radius: 50%; border: 1.5px solid var(--hue); color: var(--hue); background: var(--surface); }
+    .icon svg { width: 18px; height: 18px; fill: none; stroke: currentColor; stroke-width: 1.8; stroke-linecap: round; stroke-linejoin: round; }
+    .icon.sm { width: 26px; height: 26px; } .icon.sm svg { width: 14px; height: 14px; }
+    .card { padding: 16px 18px; background: var(--surface); border: 1px solid var(--line); border-top: 3px solid var(--hue, var(--accent)); border-radius: 10px; box-shadow: var(--shadow-card); }
+    .card h3 { margin: 0 0 8px; font: 600 19px/1.3 var(--display); }
+    .soft { color: var(--ink-soft); }
+    .small { font-size: 14px; }
+    .tiny { font-size: 13px; }
+    h2.screen-title { margin: 0; font: 600 26px/1.25 var(--display); }
+    .btn { display: inline-flex; align-items: center; gap: 6px; min-height: 40px; padding: 8px 16px; border-radius: 8px; border: 1px solid var(--line); background: var(--surface); font-weight: 600; font-size: 15px; }
+    .btn.primary { background: var(--accent); border-color: var(--accent); color: var(--on-accent); }
+    .btn.teal { background: var(--teal); border-color: var(--teal); color: var(--on-accent); }
+
+    /* coach */
+    .progress-label { margin: 0 0 6px; font: 12px var(--mono); letter-spacing: 0.12em; color: var(--ink-soft); }
+    .progress { display: flex; gap: 6px; }
+    .progress i { flex: 1; height: 4px; border-radius: 4px; background: var(--line); }
+    .progress i.done { background: var(--accent); }
+    .q { display: flex; align-items: center; gap: 12px; margin: 16px 0 12px; font: 600 24px/1.25 var(--display); }
+    .opts { display: grid; gap: 10px; }
+    .opt { padding: 12px 16px; background: var(--surface); border: 1px solid var(--line); border-radius: 8px; }
+    .opt b { display: block; font-size: 16px; }
+    .opt span { font-size: 14px; color: var(--ink-soft); }
+    .opt.chosen { border-color: var(--hue); background: var(--hue-soft); }
+    .situation-row { display: flex; gap: 10px; align-items: flex-start; padding: 10px 0; border-top: 1px solid var(--line); }
+    .situation-row:first-of-type { border-top: 0; }
+    .situation-row .what { font-size: 13px; font-weight: 600; color: var(--hue-ink); }
+    .situation-row .ans { font-size: 15px; }
+    .situation-row.waiting .ans { color: var(--ink-soft); font-style: italic; }
+    .situation-row.waiting .icon { border-style: dashed; opacity: 0.7; }
+
+    /* library */
+    .filters { display: grid; gap: 10px 14px; }
+    .field label { display: flex; align-items: center; gap: 8px; margin-bottom: 4px; font-weight: 600; font-size: 13px; }
+    .select { display: flex; justify-content: space-between; align-items: center; min-height: 40px; padding: 6px 12px; border: 1px solid var(--line); border-radius: 8px; background: var(--surface); font-size: 15px; }
+    .select::after { content: "▾"; color: var(--ink-soft); }
+    .lib-cards { display: grid; gap: 16px; }
+    .lib-card { display: flex; flex-direction: column; gap: 8px; }
+    .lib-card .tagline-i { margin: -4px 0 0; font-style: italic; color: var(--ink-soft); font-family: var(--display); font-size: 15px; }
+    .mins { float: right; padding: 1px 8px; border: 1px dashed var(--manila); border-radius: 6px; font: 12px var(--mono); color: var(--manila-ink); }
+    .chips { display: flex; flex-wrap: wrap; gap: 6px; }
+    .chip { padding: 1px 9px; border-radius: 999px; border: 1px solid var(--hue); background: var(--hue-soft); color: var(--hue-ink); font-size: 12px; font-weight: 600; }
+    .strength { display: flex; align-items: center; gap: 8px; font: 11px var(--mono); letter-spacing: 0.1em; color: var(--ink-soft); }
+    .strength i { width: 22px; height: 5px; border-radius: 3px; background: var(--line); }
+    .strength i.on { background: var(--good); }
+
+    /* practice */
+    .adjust { display: flex; flex-wrap: wrap; align-items: center; gap: 8px 10px; padding: 10px 14px; border: 1px solid var(--line); border-radius: 10px; background: var(--surface-2); font-size: 14px; }
+    .pill { display: inline-flex; align-items: center; gap: 6px; padding: 4px 10px; border-radius: 999px; border: 1px solid var(--hue); background: var(--hue-soft); color: var(--hue-ink); font-weight: 600; font-size: 13px; }
+    .qcard { display: flex; flex-direction: column; gap: 10px; }
+    .qhead { display: flex; justify-content: space-between; gap: 10px; font: 12px var(--mono); letter-spacing: 0.08em; color: var(--ink-soft); }
+    .qtext { margin: 0; font: 500 18px/1.45 var(--display); }
+    .choices { display: grid; gap: 8px; }
+    .choice { padding: 9px 12px; border: 1px solid var(--line); border-radius: 8px; font-size: 15px; background: var(--surface-2); }
+    .choice.right { border-color: var(--good); background: var(--good-soft); }
+    .choice.wrong { border-color: var(--danger); background: var(--danger-soft); }
+    .qtools { display: flex; flex-wrap: wrap; gap: 6px; }
+    .qtools span { padding: 3px 10px; border: 1px solid var(--line); border-radius: 6px; font-size: 13px; color: var(--ink-soft); }
+    .verdict { padding: 8px 12px; border-left: 3px solid var(--good); background: var(--good-soft); border-radius: 0 6px 6px 0; font-size: 14px; }
+    .marks { font: 15px var(--mono); letter-spacing: 3px; }
+    .marks .r { color: var(--good); } .marks .m { color: var(--danger); } .marks .c { color: var(--manila); } .marks .w { color: var(--line); }
+    .meter { height: 8px; border-radius: 99px; background: var(--line); overflow: hidden; }
+    .meter i { display: block; height: 100%; width: var(--w); border-radius: 99px; background: var(--hue, var(--accent)); }
+    .switch2 { display: inline-flex; border: 1px solid var(--line); border-radius: 8px; overflow: hidden; }
+    .switch2 span { padding: 6px 14px; font-weight: 600; font-size: 14px; }
+    .switch2 span.on { background: var(--teal-soft); color: var(--teal-ink); }
+
+    /* stats */
+    .tiles { display: grid; gap: 12px; }
+    .tile { display: flex; gap: 10px; align-items: flex-start; padding: 12px 14px; border-radius: 10px; border: 1px solid var(--hue); background: var(--hue-soft); }
+    .tile .n { margin: 0; font: 600 24px/1.1 var(--mono); color: var(--hue-ink); }
+    .tile .l { margin: 2px 0 0; font-weight: 600; font-size: 14px; }
+    .tile .nt { margin: 0; font-size: 12px; color: var(--ink-soft); }
+    table { width: 100%; border-collapse: collapse; font-size: 15px; }
+    th { text-align: left; font: 600 12px var(--mono); letter-spacing: 0.06em; text-transform: uppercase; color: var(--ink-soft); padding: 8px 10px; border-bottom: 1px solid var(--line); }
+    td { padding: 10px; border-bottom: 1px solid var(--line); vertical-align: top; }
+    td .sub { display: block; font-size: 12px; color: var(--ink-soft); }
+    .badge { display: inline-block; min-width: 46px; padding: 1px 8px; border-radius: 999px; text-align: center; font: 600 13px var(--mono); background: var(--hue-soft); color: var(--hue-ink); border: 1px solid var(--hue); }
+
+    /* history */
+    .goal-bar { height: 12px; border-radius: 99px; background: var(--line); overflow: hidden; }
+    .goal-bar i { display: block; height: 100%; width: 64%; background: linear-gradient(90deg, var(--good), var(--teal)); border-radius: 99px; }
+    .chart { display: flex; align-items: flex-end; gap: 6px; height: 150px; padding-top: 8px; }
+    .chart i { flex: 1; height: var(--h); border-radius: 4px 4px 0 0; background: var(--manila); opacity: 0.85; }
+    .chart i.today { background: var(--accent); opacity: 1; }
+    .cal { display: grid; grid-template-columns: repeat(7, 1fr); gap: 5px; font: 12px var(--mono); }
+    .cal span { display: grid; place-items: center; height: 34px; border-radius: 6px; background: var(--surface-2); color: var(--ink-soft); }
+    .cal span.h { color: var(--ink-soft); background: none; font-size: 11px; height: auto; }
+    .cal span.s1 { background: var(--manila-soft); color: var(--manila-ink); }
+    .cal span.s2 { background: var(--manila); color: var(--on-accent); }
+    .cal span.sel { outline: 2px solid var(--accent); }
+    .breakdown-row { display: grid; grid-template-columns: 1fr 2fr auto; gap: 10px; align-items: center; margin: 6px 0; font-size: 14px; }
+    .log-row { display: flex; justify-content: space-between; gap: 10px; padding: 10px 0; border-top: 1px solid var(--line); font-size: 15px; }
+
+    /* ---------- layout A: a roomier column ---------- */
+    .layout-a .app { max-width: 1120px; }
+
+    /* ---------- layout B: main column plus a companion column on the right ---------- */
+    .layout-b .app { max-width: 1180px; }
+    .layout-b .split { display: grid; grid-template-columns: minmax(0, 1fr) 340px; gap: 28px; align-items: start; }
+    .layout-b .companion { position: sticky; top: 16px; display: flex; flex-direction: column; gap: 14px; }
+
+    /* ---------- layout C: index tabs down the left side ---------- */
+    .layout-c .shell { position: relative; z-index: 1; display: grid; grid-template-columns: 236px minmax(0, 1fr); gap: 0; max-width: 1260px; margin: 0 auto; padding: 28px 24px 64px; }
+    .layout-c .rail { position: sticky; top: 28px; align-self: start; display: flex; flex-direction: column; gap: 16px; padding-right: 22px; }
+    .layout-c .rail h1 { margin: 0; font: 600 30px/1.15 var(--display); }
+    .layout-c .rail .tagline { font-size: 14px; }
+    .layout-c .rail .rule { height: 3px; border-radius: 3px; background: linear-gradient(90deg, var(--accent), var(--manila)); }
+    .layout-c .vtabs { display: flex; flex-direction: column; gap: 6px; }
+    .layout-c .vtab { display: flex; align-items: center; gap: 10px; min-height: 44px; padding: 8px 12px; border: 1px solid transparent; border-right: 3px solid var(--hue); border-radius: 8px 0 0 8px; background: none; font-weight: 600; color: var(--ink-soft); text-align: left; }
+    .layout-c .vtab.on { color: var(--hue-ink); background: var(--hue-soft); border-color: var(--hue); }
+    .layout-c .main { display: flex; flex-direction: column; gap: 22px; padding-left: 28px; border-left: 1px solid var(--line); min-width: 0; }
+
+    .stack { display: flex; flex-direction: column; gap: 14px; }
+    .row { display: flex; flex-wrap: wrap; align-items: center; gap: 10px 14px; }
+    .grid2 { display: grid; grid-template-columns: 1fr 1fr; gap: 16px; align-items: start; }
+    .read { max-width: 720px; }
+  </style>
+</head>
+<body>
+  <div class="page">
+    <h1>Using the full width: three layouts</h1>
+    <p class="lede">Today every tab is a 720 px column (the library is 1040 px), so a wide window is mostly empty sides. These are three ways to use that room. Each frame is a real-size 1440 × 900 window shrunk to fit; click the tabs inside a frame to see the other screens, and press <b>View full size</b> to see it at your own window's size. Numbers are sample data.</p>
+    <ul class="rules" aria-label="Rules every option keeps">
+      <li>The background still shows on both sides</li>
+      <li>Nothing new to read: the extra room holds what's already there</li>
+      <li>Text stays at today's line length</li>
+      <li>Tabs stay where you expect them</li>
+      <li>Phones and narrow windows look the same as today</li>
+    </ul>
+    <div class="controls">
+      <div class="seg" role="group" aria-label="Colours">
+        <button type="button" data-theme-pick="dark" aria-pressed="true">Dark</button>
+        <button type="button" data-theme-pick="light" aria-pressed="false">Light</button>
+      </div>
+      <span class="hint">Switches every frame.</span>
+    </div>
+
+    <section class="option" data-layout="b">
+      <div class="option-head"><h2>B. Main column + a companion on the right</h2><span class="pick">My pick</span></div>
+      <p class="idea">The part you read and click stays the same 720-ish px column as today. Beside it, in the same place on every tab, a narrow column holds the things you glance at: where you are, filters, totals. It stays put while you scroll.</p>
+      <div class="frame-bar"><span>1440 × 900 window</span><button class="full-btn" type="button">View full size</button></div>
+      <div class="frame"></div>
+      <div class="notes">
+        <div><h3>What moves to the side</h3><ul>
+          <li>Coach: <span class="new">new</span> “Your situation so far”, filling in as you answer (it's the panel the results already show)</li>
+          <li>Library: the filters and the tag key, so the cards start at the top</li>
+          <li>Practice: <span class="new">new</span> “This set” with ✓ ✗ marks, plus Worth revisiting</li>
+          <li>Your stats: the filters and the four tiles. History: goal, totals and what you use most</li>
+        </ul></div>
+        <div><h3>Why I'd pick it</h3><ul>
+          <li>Reading stays exactly as comfortable as now; only glanceable things gain room</li>
+          <li>One rule for every tab (“the side column is the summary”), so it's easy to learn</li>
+          <li>Less scrolling: filters and totals no longer push the content down</li>
+        </ul></div>
+        <div><h3>Watch out</h3><ul>
+          <li>Two things on screen at once; the side must stay quiet (no motion, soft cards) or it competes</li>
+          <li>Below about 1000 px wide the side column drops back above the content, as today</li>
+        </ul></div>
+      </div>
+    </section>
+
+    <section class="option" data-layout="a">
+      <div class="option-head"><h2>A. A roomier column</h2></div>
+      <p class="idea">The calmest change: the same single column, widened to about 1120 px, with lists that suit it laid out in a grid (quiz answers in two columns, four library cards across, the stats tiles in one row, History's chart beside the calendar).</p>
+      <div class="frame-bar"><span>1440 × 900 window</span><button class="full-btn" type="button">View full size</button></div>
+      <div class="frame"></div>
+      <div class="notes">
+        <div><h3>What changes</h3><ul>
+          <li>Coach: all six answers fit on screen without scrolling</li>
+          <li>Library: four cards across; Your stats: tiles and filters in one row each</li>
+          <li>History: chart and calendar side by side, the two breakdowns side by side</li>
+        </ul></div>
+        <div><h3>Good</h3><ul>
+          <li>Nothing moves; it's today's app with less scrolling</li>
+          <li>Leaves the most background showing</li>
+        </ul></div>
+        <div><h3>Watch out</h3><ul>
+          <li>Doesn't use the room as much as B or C; Practice changes least</li>
+          <li>Answers in a grid are read across, then down, which is a small change from a list</li>
+        </ul></div>
+      </div>
+    </section>
+
+    <section class="option" data-layout="c">
+      <div class="option-head"><h2>C. Index tabs down the left side</h2></div>
+      <p class="idea">The tabs stand up along the left edge like tabs on a binder, under a smaller title, and stay there while you scroll. The content gets the rest, laid out as in A.</p>
+      <div class="frame-bar"><span>1440 × 900 window</span><button class="full-btn" type="button">View full size</button></div>
+      <div class="frame"></div>
+      <div class="notes">
+        <div><h3>What changes</h3><ul>
+          <li>Title and tabs move into a left rail; the big header is gone, so content starts higher</li>
+          <li>Tabs are always in reach, even far down a long page</li>
+        </ul></div>
+        <div><h3>Good</h3><ul>
+          <li>Leans into the index-tab look</li>
+          <li>Most room for content</li>
+        </ul></div>
+        <div><h3>Watch out</h3><ul>
+          <li>Biggest change: the drawn scene beside the title shrinks, and the tabs move where people don't first look</li>
+          <li>Least background showing; on phones the tabs go back to the top</li>
+        </ul></div>
+      </div>
+    </section>
+  </div>
+
+  <div class="overlay" role="dialog" aria-label="Full-size view"><button class="overlay-close" type="button">Close ✕</button></div>
+
+  <script>
+    // ---- small pieces shared by every layout ----
+    const ICONS = {
+      material: '<path d="M4 5h6a2 2 0 0 1 2 2v12a2 2 0 0 0-2-2H4z"/><path d="M20 5h-6a2 2 0 0 0-2 2v12a2 2 0 0 1 2-2h6z"/>',
+      horizon: '<circle cx="12" cy="12" r="8"/><path d="M12 7v5l3 2"/>',
+      struggle: '<path d="M12 3v4M12 17v4M3 12h4M17 12h4"/><circle cx="12" cy="12" r="2.5"/>',
+      task: '<path d="M5 12l4 4 10-10"/>',
+      subject: '<path d="M4 4h7v7H4zM13 4h7v7h-7zM4 13h7v7H4zM13 13h7v7h-7z"/>',
+      practice: '<path d="M9 9a3 3 0 1 1 4 2.8c-.7.4-1 1-1 1.7V14"/><path d="M12 18h.01"/>',
+      history: '<path d="M4 6h16v14H4zM4 10h16M8 3v4M16 3v4"/>',
+      library: '<path d="M5 4v16M9 4v16M13 5l4 15"/>',
+      coach: '<path d="M12 3l2.5 5.5L20 9l-4 4 1 6-5-3-5 3 1-6-4-4 5.5-.5z"/>',
+      done: '<path d="M5 12l4 4 10-10"/>',
+      proven: '<path d="M4 18a8 8 0 0 1 16 0"/><path d="M12 18l4-5"/>',
+    };
+    const icon = (kind, cls = "") => `<span class="icon ${cls}" data-kind="${kind}"><svg viewBox="0 0 24 24">${ICONS[kind]}</svg></span>`;
+    const TABS = [["coach", "Coach me", "coach"], ["library", "Method library", "library"], ["history", "History", "history"], ["practice", "Practice", "practice"]];
+    const SCREENS = { coach: "coach", library: "library", history: "history", practice: "practice", stats: "practice" };
+
+    function scene(kind) {
+      // A small stand-in for the drawn scene beside the title.
+      return `<svg class="scene" viewBox="0 0 112 84" aria-hidden="true">
+        <rect x="14" y="58" width="70" height="10" rx="2" fill="var(--info)" opacity=".8"/>
+        <rect x="20" y="46" width="62" height="10" rx="2" fill="var(--accent)" opacity=".85"/>
+        <rect x="16" y="34" width="66" height="10" rx="2" fill="var(--teal)" opacity=".8"/>
+        <rect x="88" y="40" width="4" height="28" rx="2" fill="var(--manila)"/>
+        <circle cx="90" cy="22" r="13" fill="none" stroke="var(--${kind === "history" ? "manila" : kind === "practice" ? "teal" : kind === "library" ? "info" : "accent"})" stroke-width="2.5"/>
+        <path d="M90 15v7l5 3" stroke="var(--ink-soft)" stroke-width="2" fill="none" stroke-linecap="round"/>
+      </svg>`;
+    }
+    function sky() {
+      const clouds = [["8%", "-6%", "var(--accent)"], ["62%", "4%", "var(--manila)"], ["-6%", "48%", "var(--teal)"], ["70%", "52%", "var(--info)"], ["34%", "70%", "var(--accent)"]];
+      let motes = "";
+      for (let i = 0; i < 26; i++) {
+        // Spread across the width and part-way through their rise, so the sky looks full from the first moment.
+        const x = (i * 37 + 11) % 100, t = 120 + (i % 5) * 30;
+        motes += `<i class="mote" style="left:${x}%;top:100%;--s:${2 + (i % 3)}px;--t:${t}s;--d:-${(((i * 53) % 100) / 100) * t}s"></i>`;
+      }
+      return `<div class="sky" aria-hidden="true"><div class="sky-inner">${clouds.map(([x, y, c]) => `<i class="cloud" style="left:${x};top:${y};--c:${c}"></i>`).join("")}${motes}</div></div>`;
+    }
+    const masthead = (active) => `<header class="masthead"><div><p class="eyebrow">The Study Index</p><h1>Study Coach</h1><p class="tagline">Answer a few quick questions and get the study method that fits what you're facing right now.</p></div>${scene(active)}</header>`;
+    const tabs = (active) => `<nav class="tabs">${TABS.map(([id, label, kind]) => `<button class="tab${SCREENS[active] === id ? " on" : ""}" data-kind="${kind}" data-go="${id}">${label}</button>`).join("")}</nav>`;
+    const vtabs = (active) => `<nav class="vtabs">${TABS.map(([id, label, kind]) => `<button class="vtab${SCREENS[active] === id ? " on" : ""}" data-kind="${kind}" data-go="${id}">${icon(kind, "sm")}${label}</button>`).join("")}</nav>`;
+
+    // ---- coach ----
+    const STRUGGLES = [
+      ["I learn it, then it slips away", "It makes sense while I study it, but a day or a week later most of it is gone"],
+      ["It doesn't make sense to me", "I can read it and follow along, but I can't explain why it works or how the pieces connect"],
+      ["I can't tell what I actually know", "It all looks familiar when I read it, so I feel ready, but I'm not sure I could do it with my notes closed"],
+      ["I can't stay focused", "I sit down to study and drift to my phone, other tabs or daydreaming"],
+      ["I can't get started", "The pile feels too big or too dull, so I keep putting it off"],
+      ["Nothing in particular", "Nothing is going wrong, I just want to study well and get the most out of my time"],
+    ];
+    const question = (cols) => `<div><p class="progress-label">QUESTION 3 OF 5</p><div class="progress"><i class="done"></i><i class="done"></i><i class="done"></i><i></i><i></i></div>
+      <div class="q">${icon("struggle")}What's getting in your way?</div>
+      <div class="opts" style="grid-template-columns:repeat(${cols},1fr)">${STRUGGLES.map(([b, s], i) => `<div class="opt${i === 2 ? " chosen" : ""}" data-kind="struggle"><b>${b}</b><span>${s}</span></div>`).join("")}</div>
+      <div class="row" style="margin-top:14px"><button class="btn">← Back</button><button class="btn primary">Next →</button></div></div>`;
+    const situation = () => `<div class="card" data-kind="coach"><h3>Your situation so far</h3>
+      ${[["material", "Studying", "Facts and terms"], ["horizon", "Deadline", "About a week"], ["struggle", "Getting in your way", "I can't tell what I actually know"], ["task", "What you'll do with it", "Next question", 1], ["subject", "Subject", "After that", 1]]
+        .map(([k, what, ans, waiting]) => `<div class="situation-row${waiting ? " waiting" : ""}" data-kind="${k}">${icon(k, "sm")}<div><div class="what">${what}</div><div class="ans">${ans}</div></div></div>`).join("")}
+      <p class="tiny soft" style="margin:8px 0 0">Change an answer by going back; your method updates at the end.</p></div>`;
+
+    // ---- library ----
+    const METHODS = [
+      ["Active Recall", "Retrieve before you re-read.", [["Memory", "struggle"], ["Self-checking", "struggle"], ["Facts and terms", "material"]], 3, "~20 min"],
+      ["Spaced Repetition", "Review right before you'd forget.", [["Memory", "struggle"], ["Flashcards", "material"]], 2, "~25 min"],
+      ["Dual Coding", "Say it, then draw it.", [["Understanding", "struggle"], ["Diagrams", "material"]], 1, "~25 min"],
+      ["Feynman Technique", "Explain it to a beginner.", [["Understanding", "struggle"], ["Ideas", "material"]], 1, "~30 min"],
+      ["Interleaving", "Mix the problem types.", [["Problems to solve", "material"], ["Exams", "task"]], 2, "~30 min"],
+      ["Pomodoro Technique", "Short blocks with a clear end.", [["Focus", "struggle"], ["Starting", "struggle"]], 1, "~25 min"],
+      ["Worked Examples", "Study a solved one, then try.", [["Problems to solve", "material"]], 3, "~30 min"],
+      ["Self-Explanation", "Say why each step works.", [["Understanding", "struggle"]], 2, "~25 min"],
+    ];
+    const libCard = ([name, tag, chips, level, mins]) => `<div class="card lib-card" data-kind="library"><div><span class="mins">${mins}</span><h3 style="margin:0">${name}</h3></div><p class="tagline-i">${tag}</p>
+      <div class="chips">${chips.map(([c, k]) => `<span class="chip" data-kind="${k}">${c}</span>`).join("")}</div>
+      <div class="strength">STRENGTH ${[1, 2, 3].map((n) => `<i class="${n <= level ? "on" : ""}"></i>`).join("")}</div>
+      <p class="small soft" style="margin:0">${["Mixed results", "Good support, with some gaps", "Best evidence, many studies agree"][level - 1]}</p>
+      <span class="small" style="color:var(--info-ink);font-weight:600">▸ Details and steps</span></div>`;
+    const FILTERS = [["material", "What are you studying?", "Any"], ["struggle", "What's getting in your way?", "Any"], ["horizon", "How long until the exam or deadline?", "Any"], ["subject", "Subject for guided sessions", "Something else"]];
+    const filters = (cols) => `<div class="filters" style="grid-template-columns:repeat(${cols},1fr)">${FILTERS.map(([k, l, v]) => `<div class="field" data-kind="${k}"><label>${icon(k, "sm")}${l}</label><div class="select">${v}</div></div>`).join("")}</div>`;
+    const tagKey = () => `<p class="tiny soft" style="margin:0">Showing 13 of 13 methods. <span class="chip" data-kind="struggle">Tags</span> what it helps with · <span class="chip" data-kind="material">Material</span> how it works best</p>`;
+
+    // ---- practice ----
+    const adjust = () => `<div class="adjust"><span class="pill" data-kind="coach">Class: BIO 120</span><span class="pill" data-kind="subject">Biology</span><span class="pill" data-kind="material">Topic: cell respiration</span><span class="pill" data-kind="practice">Level: Intermediate</span><span class="soft" style="margin-left:auto">Make easier · Make harder</span></div>`;
+    const qcard = (n, text, choices, state, cols = 1) => `<div class="card qcard" data-kind="practice"><div class="qhead"><span>QUESTION ${n} OF 8 · MULTIPLE CHOICE</span><span>INTERMEDIATE</span></div>
+      <p class="qtext">${text}</p>
+      <div class="choices" style="grid-template-columns:repeat(${cols},1fr)">${choices.map((c, i) => `<div class="choice${state && i === state[0] ? " right" : ""}${state && i === state[1] ? " wrong" : ""}">${"ABCD"[i]}. ${c}</div>`).join("")}</div>
+      ${state ? `<div class="verdict"><b>Right.</b> The electron transport chain makes about 26 to 28 of the roughly 30 to 32 ATP.</div>` : ""}
+      <div class="qtools"><span>Hint</span><span>Make easier</span><span>Make harder</span><span>Add similar</span><span>Swap</span></div></div>`;
+    const QS = [
+      [4, "Which stage of cellular respiration makes the most ATP?", ["Glycolysis", "The citric acid cycle", "The electron transport chain", "Fermentation"], [2, null]],
+      [5, "Where in the cell does glycolysis take place?", ["The mitochondrial matrix", "The cytoplasm", "The inner mitochondrial membrane", "The nucleus"], null],
+    ];
+    const thisSet = () => `<div class="card" data-kind="practice"><h3>This set</h3><p class="marks" style="margin:0 0 6px"><span class="r">✓</span><span class="r">✓</span><span class="m">✗</span><span class="r">✓</span><span class="w">•</span><span class="w">•</span><span class="w">•</span><span class="w">•</span></p>
+      <p class="small" style="margin:0 0 8px">4 of 8 answered · 3 right</p><div class="meter" data-kind="done"><i style="--w:50%"></i></div>
+      <p class="tiny soft" style="margin:10px 0 0">Aimed at your weakest ideas: <b>NADH's role</b>, <b>where each stage happens</b>.</p></div>`;
+    const revisit = () => `<div class="card" data-kind="horizon"><h3>Worth revisiting</h3>${[["Genetics", "58% right"], ["Organic reactions", "62% right"], ["Cell transport", "66% right"]].map(([t, p]) => `<div class="log-row" style="font-size:14px"><span>${t}</span><span class="soft">${p} · <b style="color:var(--teal-ink)">Practise</b></span></div>`).join("")}</div>`;
+
+    // ---- stats ----
+    const STATS_FILTERS = [["coach", "Class", "All classes"], ["subject", "Subject area", "All subject areas"], ["material", "Topic", "All topics"], ["task", "Category", "All categories"], ["practice", "Level", "All levels"]];
+    const statsFilters = (cols) => `<div class="filters" style="grid-template-columns:repeat(${cols},1fr)">${STATS_FILTERS.map(([k, l, v]) => `<div class="field" data-kind="${k}"><label>${icon(k, "sm")}${l}</label><div class="select">${v}</div></div>`).join("")}</div>`;
+    const tiles = (cols) => `<div class="tiles" style="grid-template-columns:repeat(${cols},1fr)">${[["coach", "Answered", "214", "131 different questions"], ["done", "Right", "71%", "152 of 214 · 18 close"], ["horizon", "Waiting for review", "39", "last answer was close or missed"], ["library", "Days practised", "17", "in the last 30 days"]]
+      .map(([k, l, n, nt]) => `<div class="tile" data-kind="${k}">${icon(k, "sm")}<div><p class="n">${n}</p><p class="l">${l}</p><p class="nt">${nt}</p></div></div>`).join("")}</div>`;
+    const TOPICS = [["Cell respiration", "BIO 120", 48, 79, 6, "Today"], ["Genetics", "BIO 120", 36, 58, 12, "2 days ago"], ["Organic reactions", "CHEM 232", 52, 62, 14, "Yesterday"], ["Derivatives", "MATH 221", 44, 84, 4, "4 days ago"], ["Supply and demand", "ECON 102", 34, 76, 3, "Last week"]];
+    const band = (p) => (p >= 75 ? "done" : p >= 60 ? "horizon" : "miss");
+    const topicsTable = () => `<div class="card" data-kind="material"><h3>Topics</h3><table><thead><tr><th>Topic</th><th>Answered</th><th>% right</th><th>Waiting for review</th><th>Last practised</th></tr></thead><tbody>
+      ${TOPICS.map(([t, c, a, p, w, l]) => `<tr><td><b style="color:var(--info-ink)">${t}</b><span class="sub">${c}</span></td><td>${a}</td><td><span class="badge" data-kind="${band(p)}">${p}%</span></td><td>${w}</td><td class="soft">${l}</td></tr>`).join("")}</tbody></table></div>`;
+
+    // ---- history ----
+    const goal = () => `<div class="card" data-kind="done"><h3>Weekly goal</h3><p class="small" style="margin:0 0 8px">3 h 50 min of 6 h this week</p><div class="goal-bar"><i></i></div><p class="tiny soft" style="margin:8px 0 0">Weeks start on Monday.</p></div>`;
+    const histStats = (cols) => `<div class="tiles" style="grid-template-columns:repeat(${cols},1fr)">${[["library", "31 h 20 min", "total study time"], ["coach", "58", "sessions logged"], ["done", "3 h 50 min", "this week · 6 sessions"], ["history", "5 days", "current streak"]]
+      .map(([k, n, l]) => `<div class="tile" data-kind="${k}">${icon(k, "sm")}<div><p class="n" style="font-size:20px">${n}</p><p class="l">${l}</p></div></div>`).join("")}</div>`;
+    const chart = () => `<div class="card" data-kind="history"><h3>Last 14 days</h3><div class="chart">${[30, 55, 0, 70, 45, 90, 20, 0, 60, 75, 40, 85, 50, 65].map((h, i) => `<i class="${i === 13 ? "today" : ""}" style="--h:${h}%"></i>`).join("")}</div><p class="tiny soft" style="margin:6px 0 0">Minutes studied each day. Pick a bar to see that day.</p></div>`;
+    const cal = () => { let d = ""; ["M", "T", "W", "T", "F", "S", "S"].forEach((h) => (d += `<span class="h">${h}</span>`)); for (let i = 1; i <= 30; i++) d += `<span class="${[3, 4, 6, 10, 11, 12, 17, 18, 20, 24, 25, 26, 27, 28].includes(i) ? (i % 3 ? "s1" : "s2") : ""}${i === 28 ? " sel" : ""}">${i}</span>`; return `<div class="card" data-kind="history"><h3>November</h3><div class="cal">${d}</div></div>`; };
+    const breakdown = (title, rows) => `<div class="card" data-kind="coach"><h3>${title}</h3>${rows.map(([n, w, t]) => `<div class="breakdown-row"><span>${n}</span><div class="meter"><i style="--w:${w}%"></i></div><span class="tiny soft">${t}</span></div>`).join("")}</div>`;
+    const methodsUsed = () => breakdown("Methods you use most", [["Active Recall", 80, "9 h"], ["Pomodoro", 55, "6 h"], ["Interleaving", 35, "4 h"]]);
+    const bySubject = () => breakdown("Time by subject", [["Biology", 70, "11 h"], ["Chemistry", 50, "8 h"], ["Maths", 40, "6 h"]]);
+    const log = () => `<div class="card" data-kind="history"><h3>Past sessions · 28 Nov</h3>${[["Active Recall · Cell respiration", "25 min"], ["Pomodoro · Organic reactions", "50 min"]].map(([a, b]) => `<div class="log-row"><span>${a}</span><span class="soft">${b}</span></div>`).join("")}</div>`;
+
+    const practiceHead = (on) => `<div class="stack" style="gap:10px"><h2 class="screen-title">Practice questions</h2><p class="soft read" style="margin:0">Say what you're studying and get practice questions to answer: for a class, a topic, or your own study guide.</p><div><span class="switch2"><span class="${on === "practice" ? "on" : ""}" data-go="practice">Practice</span><span class="${on === "stats" ? "on" : ""}" data-go="stats">Your stats</span></span></div></div>`;
+
+    // ---- each layout's version of each screen ----
+    const LAYOUTS = {
+      a: {
+        coach: () => question(2),
+        library: () => `<h2 class="screen-title">Method library</h2>${filters(4)}${tagKey()}<div class="lib-cards" style="grid-template-columns:repeat(4,1fr)">${METHODS.map(libCard).join("")}</div>`,
+        practice: () => `${practiceHead("practice")}${adjust()}<div class="stack">${QS.map((q) => qcard(q[0], q[1], q[2], q[3], 2)).join("")}</div>`,
+        stats: () => `${practiceHead("stats")}${statsFilters(5)}${tiles(4)}${topicsTable()}`,
+        history: () => `<h2 class="screen-title">Study history</h2><div class="grid2" style="grid-template-columns:1fr 2fr">${goal()}${histStats(2)}</div><div class="grid2" style="grid-template-columns:3fr 2fr">${chart()}${cal()}</div><div class="grid2">${methodsUsed()}${bySubject()}</div>${log()}`,
+      },
+      b: {
+        coach: () => `<div class="split"><div>${question(1)}</div><aside class="companion">${situation()}</aside></div>`,
+        library: () => `<div class="split"><div class="stack"><h2 class="screen-title">Method library</h2><div class="lib-cards" style="grid-template-columns:repeat(2,1fr)">${METHODS.map(libCard).join("")}</div></div><aside class="companion"><div class="card" data-kind="library"><h3>Narrow it down</h3><div class="stack" style="gap:12px">${filters(1)}</div></div>${tagKey()}</aside></div>`,
+        practice: () => `${practiceHead("practice")}<div class="split"><div class="stack">${adjust()}${QS.map((q) => qcard(q[0], q[1], q[2], q[3])).join("")}</div><aside class="companion">${thisSet()}${revisit()}</aside></div>`,
+        stats: () => `${practiceHead("stats")}<div class="split"><div class="stack">${topicsTable()}</div><aside class="companion">${tiles(2)}<div class="card" data-kind="material"><h3>Show</h3><div class="stack" style="gap:12px">${statsFilters(1)}</div></div></aside></div>`,
+        history: () => `<h2 class="screen-title">Study history</h2><div class="split"><div class="stack">${chart()}${cal()}${log()}</div><aside class="companion">${goal()}${histStats(2)}${methodsUsed()}</aside></div>`,
+      },
+    };
+    LAYOUTS.c = LAYOUTS.a; // C keeps A's content and only moves the title and tabs
+
+    function screenHTML(layout, screen) {
+      const body = LAYOUTS[layout][screen]();
+      if (layout === "c") {
+        return `${sky()}<div class="shell"><aside class="rail"><div><p class="eyebrow">The Study Index</p><h1>Study Coach</h1><p class="tagline">The study method that fits what you're facing.</p></div><div class="rule"></div>${vtabs(screen)}${scene(SCREENS[screen])}</aside><main class="main">${body}</main></div>`;
+      }
+      return `${sky()}<div class="app">${masthead(SCREENS[screen])}${tabs(screen)}${body}</div>`;
+    }
+
+    // ---- frames, scaling, tab clicks, full size, theme ----
+    const state = {};
+    function draw(section) {
+      const layout = section.dataset.layout;
+      const frame = section.querySelector(".frame");
+      frame.innerHTML = `<div class="screen layout-${layout}">${screenHTML(layout, state[layout] || "coach")}</div>`;
+      fit(frame);
+    }
+    function fit(frame) {
+      const screen = frame.querySelector(".screen");
+      if (screen) screen.style.transform = `scale(${frame.clientWidth / 1440})`;
+    }
+    const sections = [...document.querySelectorAll(".option")];
+    sections.forEach(draw);
+    new ResizeObserver(() => sections.forEach((s) => fit(s.querySelector(".frame")))).observe(document.body);
+
+    const overlay = document.querySelector(".overlay");
+    let overlayLayout = null;
+    function drawOverlay() {
+      overlay.querySelector(".screen")?.remove();
+      overlay.insertAdjacentHTML("beforeend", `<div class="screen layout-${overlayLayout}">${screenHTML(overlayLayout, state[overlayLayout] || "coach")}</div>`);
+    }
+    document.addEventListener("click", (event) => {
+      const go = event.target.closest("[data-go]");
+      if (go) {
+        const inOverlay = go.closest(".overlay");
+        const layout = inOverlay ? overlayLayout : go.closest(".option").dataset.layout;
+        state[layout] = go.dataset.go;
+        if (inOverlay) drawOverlay();
+        draw(document.querySelector(`.option[data-layout="${layout}"]`));
+        return;
+      }
+      if (event.target.closest(".full-btn")) {
+        overlayLayout = event.target.closest(".option").dataset.layout;
+        drawOverlay();
+        overlay.classList.add("open");
+        document.body.style.overflow = "hidden";
+      }
+      if (event.target.closest(".overlay-close")) closeOverlay();
+      const pick = event.target.closest("[data-theme-pick]");
+      if (pick) {
+        document.documentElement.dataset.theme = pick.dataset.themePick;
+        document.querySelectorAll("[data-theme-pick]").forEach((b) => b.setAttribute("aria-pressed", String(b === pick)));
+      }
+    });
+    function closeOverlay() { overlay.classList.remove("open"); document.body.style.overflow = ""; }
+    document.addEventListener("keydown", (event) => { if (event.key === "Escape") closeOverlay(); });
+  </script>
+</body>
+</html>

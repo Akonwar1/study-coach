@@ -1,0 +1,143 @@
+{
+  "detector": {
+    "ignoreRules": [],
+    "ignoreFiles": [],
+    "ignoreValues": [
+      {
+        "rule": "side-tab",
+        "value": "*",
+        "files": [
+          "docs/mockups/practice-cards.html"
+        ],
+        "createdAt": "2026-12-03T02:11:17.612Z",
+        "reason": "Claude: the mockup redraws the app's existing concept chip from styles.css, plus a lined-paper margin rule and code-gutter edge drawn on purpose for option C; not new side-tab accents"
+      },
+      {
+        "rule": "side-tab",
+        "value": "*",
+        "files": [
+          "docs/mockups/practice-cards-2.html"
+        ],
+        "createdAt": "2026-12-03T02:28:14.535Z",
+        "reason": "Claude: the mockup redraws the app's existing concept chip from styles.css (practice-concept); the mockup adds no side-tab of its own"
+      },
+      {
+        "rule": "side-tab",
+        "value": "*",
+        "files": [
+          "docs/mockups/practice-cards-3.html"
+        ],
+        "createdAt": "2026-12-03T02:43:31.452Z",
+        "reason": "Claude: the mockup redraws the app's existing concept chip from styles.css (practice-concept); the page adds no side-tab of its own"
+      },
+      {
+        "rule": "nested-cards",
+        "value": "*",
+        "files": [
+          "docs/mockups/practice-cards-3.html"
+        ],
+        "createdAt": "2026-12-03T02:43:57.655Z",
+        "reason": "Claude: the cards inside each question card are the face-down hint cards the student chose in round three, plus look 2's night panel, which this mockup shows so the student can judge it (its box-inside-a-card cost is listed under Watch out)"
+      },
+      {
+        "rule": "side-tab",
+        "value": "*",
+        "files": [
+          "docs/mockups/practice-cards-4.html"
+        ],
+        "createdAt": "2026-12-03T02:54:52.266Z",
+        "reason": "Claude: the mockup redraws the app's existing concept chip from styles.css (practice-concept)"
+      },
+      {
+        "rule": "nested-cards",
+        "value": "*",
+        "files": [
+          "docs/mockups/practice-cards-4.html"
+        ],
+        "createdAt": "2026-12-03T02:54:52.283Z",
+        "reason": "Claude: the hint cards (student's round-three choice) and the night-sky window the student chose in round six"
+      },
+      {
+        "rule": "side-tab",
+        "value": "*",
+        "files": [
+          "docs/mockups/practice-cards-5.html"
+        ],
+        "createdAt": "2026-12-03T03:08:28.099Z",
+        "reason": "Claude: same as practice-cards-4.html: the copied concept chip, and the hint cards and night window the student chose"
+      },
+      {
+        "rule": "nested-cards",
+        "value": "*",
+        "files": [
+          "docs/mockups/practice-cards-5.html"
+        ],
+        "createdAt": "2026-12-03T03:08:28.116Z",
+        "reason": "Claude: same as practice-cards-4.html: the copied concept chip, and the hint cards and night window the student chose"
+      },
+      {
+        "rule": "marquee",
+        "value": "*",
+        "files": [
+          "docs/mockups/practice-cards-5.html"
+        ],
+        "createdAt": "2026-12-03T03:08:57.344Z",
+        "reason": "Claude: the sideways animations are decorative light behind the star map (nebula, aurora, Milky Way), no text or content scrolls; the student asked for visible gentle movement (2026-12-02); off with the page's switches and with reduced motion"
+      },
+      {
+        "rule": "side-tab",
+        "value": "*",
+        "files": [
+          "docs/mockups/practice-cards-6.html"
+        ],
+        "createdAt": "2026-12-03T03:15:46.950Z",
+        "reason": "Claude: same as practice-cards-5.html: the copied concept chip, the hint cards and night window the student chose, and the aurora light the student asked for (decorative, no content scrolls)"
+      },
+      {
+        "rule": "nested-cards",
+        "value": "*",
+        "files": [
+          "docs/mockups/practice-cards-6.html"
+        ],
+        "createdAt": "2026-12-03T03:15:46.972Z",
+        "reason": "Claude: same as practice-cards-5.html: the copied concept chip, the hint cards and night window the student chose, and the aurora light the student asked for (decorative, no content scrolls)"
+      },
+      {
+        "rule": "marquee",
+        "value": "*",
+        "files": [
+          "docs/mockups/practice-cards-6.html"
+        ],
+        "createdAt": "2026-12-03T03:15:46.993Z",
+        "reason": "Claude: same as practice-cards-5.html: the copied concept chip, the hint cards and night window the student chose, and the aurora light the student asked for (decorative, no content scrolls)"
+      },
+      {
+        "rule": "side-tab",
+        "value": "*",
+        "files": [
+          "docs/mockups/practice-cards-7.html"
+        ],
+        "createdAt": "2026-12-03T03:20:53.808Z",
+        "reason": "Claude: same as practice-cards-6.html: the copied concept chip, the hint cards and night window the student chose, and the aurora light the student asked for (decorative, no content scrolls)"
+      },
+      {
+        "rule": "nested-cards",
+        "value": "*",
+        "files": [
+          "docs/mockups/practice-cards-7.html"
+        ],
+        "createdAt": "2026-12-03T03:20:53.828Z",
+        "reason": "Claude: same as practice-cards-6.html: the copied concept chip, the hint cards and night window the student chose, and the aurora light the student asked for (decorative, no content scrolls)"
+      },
+      {
+        "rule": "marquee",
+        "value": "*",
+        "files": [
+          "docs/mockups/practice-cards-7.html"
+        ],
+        "createdAt": "2026-12-03T03:20:53.846Z",
+        "reason": "Claude: same as practice-cards-6.html: the copied concept chip, the hint cards and night window the student chose, and the aurora light the student asked for (decorative, no content scrolls)"
+      }
+    ]
+  }
+}

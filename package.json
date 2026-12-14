@@ -1,0 +1,21 @@
+{
+  "name": "study-coach",
+  "private": true,
+  "type": "module",
+  "description": "Study Coach has no build step; this file only runs the local server (npm start), the code checker, the browser tests (npm test) and the screenshot script (npm run snapshots) and the practice server (npm run practice-server, npm run practice-deploy) from the command line.",
+  "scripts": {
+    "start": "node scripts/serve.mjs",
+    "lint": "eslint .",
+    "test": "eslint . && node scripts/check-site.mjs && node scripts/run-tests.mjs",
+    "snapshots": "node scripts/snapshots.mjs",
+    "practice-server": "wrangler dev --config worker/wrangler.toml --ip 127.0.0.1 --port 8787 --env-file \"$HOME/.config/study-coach/practice.env\"",
+    "practice-deploy": "wrangler deploy --config worker/wrangler.toml"
+  },
+  "devDependencies": {
+    "@eslint/js": "^10.0.1",
+    "eslint": "^10.15.0",
+    "globals": "^17.14.0",
+    "puppeteer-core": "^25.16.0",
+    "wrangler": "^4.161.0"
+  }
+}

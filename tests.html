@@ -1,0 +1,114 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <title>Study Coach tests</title>
+  <style>
+    body { font: 16px/1.5 system-ui, sans-serif; max-width: 640px; margin: 32px auto; padding: 0 16px; }
+    .pass { color: #2a7a4b; }
+    .fail { color: #b8433a; font-weight: 600; }
+    #summary { font-weight: 700; margin-top: 16px; }
+  </style>
+</head>
+<body>
+  <h1>Study Coach tests</h1>
+  <ul id="results"></ul>
+  <p id="summary"></p>
+  <script>
+    // If a module fails to load (a typo, a missing export), no test runs; say so at once instead of leaving the page blank.
+    window.addEventListener("error", (event) => {
+      const summary = document.getElementById("summary");
+      if (summary.textContent) return;
+      summary.className = "fail";
+      summary.dataset.failures = "1";
+      summary.textContent = `The tests could not start: ${event.message}`;
+    });
+  </script>
+  <script type="module">
+    import { loading, selectTests, tests } from "./tests/harness.js";
+    import { closeSharedScreen } from "./tests/helpers.js";
+
+    // Every test file, in the order they run. A new test file must be added here.
+    const TEST_FILES = [
+      "recommend.js",
+      "quiz.js",
+      "results.js",
+      "theme.js",
+      "session.js",
+      "review-page.js",
+      "library.js",
+      "visuals.js",
+      "method-pages.js",
+      "evidence.js",
+      "history.js",
+      "your-plan.js",
+      "personalize.js",
+      "runner-checks.js",
+      "practice.js",
+      "practice-check.js",
+      "practice-tab.js",
+      "card-shelf.js",
+      "star-map.js",
+      "question-bank.js",
+      "weak-spots.js",
+      "session-focus.js",
+      "topic-name.js",
+      "practice-stats.js",
+      "plans.js",
+      "rules.js",
+      "rule-cases-checks.js",
+      "adapt/active-recall.js",
+      "adapt/spaced-repetition.js",
+      "adapt/dual-coding.js",
+      "adapt/feynman.js",
+      "adapt/elaborative-interrogation.js",
+      "adapt/self-explanation.js",
+      "adapt/sq3r.js",
+      "adapt/interleaving.js",
+      "adapt/pomodoro.js",
+      "adapt/distributed-practice.js",
+      "adapt/try-first.js",
+      "adapt/worked-examples.js",
+      "adapt/problem-first.js",
+    ];
+    // Loaded one at a time so each test remembers its file, which `npm test -- <file>.js` picks by. All of them load
+    // even then, because some checks look across files (every method with rules has rule cases).
+    for (const file of TEST_FILES) {
+      loading(file);
+      try {
+        await import(`./tests/${file}`);
+      } catch (error) {
+        throw new Error(`tests/${file} could not be loaded: ${error.message}`);
+      }
+    }
+    loading(null);
+
+    const list = document.getElementById("results");
+    const params = new URLSearchParams(location.search);
+    const words = params.getAll("only");
+    const files = params.getAll("file");
+    const chosen = selectTests(tests, { words, files });
+    let failures = chosen.length === 0 ? 1 : 0;
+    for (const { name, fn } of chosen) {
+      const item = document.createElement("li");
+      try {
+        await fn();
+        item.className = "pass";
+        item.textContent = `PASS: ${name}`;
+      } catch (error) {
+        failures += 1;
+        item.className = "fail";
+        item.textContent = `FAIL: ${name} (${error.message})`;
+      }
+      list.append(item);
+    }
+    closeSharedScreen();
+    const summary = document.getElementById("summary");
+    const of = chosen.length === tests.length ? `${tests.length}` : `${chosen.length} chosen of ${tests.length}`;
+    summary.dataset.failures = String(failures);
+    const asked = [...files.map((file) => `in ${file}`), ...words.map((word) => `whose name contains “${word}”`)].join(", ");
+    summary.textContent = chosen.length === 0 ? `No test ${asked}`
+      : failures === 0 ? `All ${of} tests passed` : `${failures} of ${of} tests failed`;
+  </script>
+</body>
+</html>

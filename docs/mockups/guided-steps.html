@@ -1,0 +1,536 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>Study Coach mockups: guided steps, a different design for each step</title>
+  <!-- Mockup for the guided sessions redesign, second version (2026-11-30), Active Recall only. The student found the first
+       version's steps all alike and its pictures too small, so each step's body now has its own design, shaped by the work
+       done in it; the top of the step and the Back / Next row stay the same so the student always knows where they are.
+       Not part of the app and never published: open it at http://localhost:8123/docs/mockups/guided-steps.html.
+       It uses the app's own styles.css, pictures and step text; "Today" draws the real current screen with the app's own
+       code. The notes and numbers are sample data. -->
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Literata:ital,opsz,wght@0,7..72,400..700;1,7..72,400..600&amp;family=Source+Code+Pro:wght@400;600&amp;family=Source+Sans+3:ital,wght@0,400..700;1,400&amp;display=swap">
+  <link rel="stylesheet" href="../../styles.css">
+  <style>
+    /* ---------- the mockup page around the screen ---------- */
+    .m-page { max-width: 1240px; margin: 0 auto; padding: 28px 20px 80px; }
+    .m-page > h1 { margin: 0 0 8px; font: 600 32px/1.2 var(--font-display); }
+    .m-lede { max-width: 860px; margin: 0 0 6px; color: var(--ink-soft); }
+    .m-controls { position: sticky; top: 0; z-index: 5; display: flex; flex-wrap: wrap; align-items: center; gap: 10px 16px; padding: 10px 0; background: var(--paper); }
+    .m-seg { display: inline-flex; flex-wrap: wrap; border: 1px solid var(--line); border-radius: 8px; overflow: hidden; }
+    .m-seg button { padding: 6px 11px; border: 0; background: var(--surface); font-weight: 600; font-size: 14px; color: var(--ink-soft); }
+    .m-seg button[aria-pressed="true"] { background: var(--accent); color: var(--paper); }
+    .m-stage { margin-top: 10px; padding: 8px 0 24px; border: 1px solid var(--line); border-radius: 12px; overflow-x: clip; } /* clip, not auto, so the side column can still stay in view */
+    .m-stage.phone { width: 392px; margin-left: auto; margin-right: auto; }
+    .m-stage:not(.phone) .app { min-width: 1080px; }
+    .m-notes { max-width: 900px; margin: 18px 0 0; padding: 14px 18px; border-left: 3px solid var(--manila); border-radius: 0 10px 10px 0; background: var(--surface); }
+    .m-notes h2 { margin: 0 0 6px; font: 600 19px var(--font-display); }
+    .m-notes ul { margin: 0; padding-left: 18px; font-size: 15px; }
+    .m-notes li { margin-bottom: 4px; }
+
+    /* ---------- parts every step shares: where you are, and Back / Next ---------- */
+    .gs-head { margin-bottom: 18px; }
+    .gs-head .progress { margin-bottom: 4px; }
+    .gs-topic { display: inline-flex; align-items: center; gap: 6px; margin: 0 0 6px; padding: 2px 10px; border: 1px solid var(--hue); border-radius: 999px; background: var(--hue-soft); color: var(--hue-ink); font-size: 13px; font-weight: 600; }
+    .gs-topic .why-icon svg { width: 14px; height: 14px; }
+    .gs-nav { display: flex; align-items: center; justify-content: space-between; gap: 12px; margin-top: 26px; padding-top: 16px; border-top: 1px solid var(--line); }
+    .gs-nav-right { display: flex; align-items: center; gap: 12px; }
+    .gs-state { font-size: 14px; color: var(--ink-soft); }
+    .gs-lead { margin: 0 0 14px; font: 500 22px/1.45 var(--font-display); color: var(--ink); }
+    .gs-lead.center { text-align: center; max-width: 30em; margin-left: auto; margin-right: auto; }
+    .gs-quiet { margin: 0; font-size: 15px; color: var(--ink-soft); }
+    .gs-more summary { width: fit-content; margin-top: 4px; font-size: 14px; font-weight: 600; color: var(--accent-strong); cursor: pointer; }
+    .gs-centre .gs-more summary { margin-left: auto; margin-right: auto; }
+    .gs-more p { margin: 6px 0 0; font-size: 15px; line-height: 1.55; color: var(--ink); }
+    /* a big picture: the app's own drawing, shown at full width */
+    .gs-big { margin: 0 0 18px; padding: 14px; background: var(--surface); border: 1px solid var(--line); border-radius: 12px; }
+    .gs-big .scene.wide-scene { max-width: none; width: 100%; }
+    .gs-big .visual-caption { display: none; }
+    .gs-big.medium { max-width: 560px; margin-left: auto; margin-right: auto; }
+    textarea, input[type="text"] { font: 16px/1.6 var(--font-body); color: var(--ink); }
+
+    /* step 1: two choices side by side under the picture */
+    .gs-pair { display: grid; grid-template-columns: 1fr 1fr; gap: 16px; }
+    .phone .gs-pair { grid-template-columns: 1fr; }
+    .gs-panel { padding: 14px 16px; background: var(--surface); border: 1px solid var(--line); border-top: 3px solid var(--hue); border-radius: 10px; }
+    .gs-panel h3 { margin: 0 0 8px; font-size: 17px; font-weight: 600; }
+    .gs-panel input[type="text"] { width: 100%; padding: 8px 12px; background: var(--surface-2); border: 1px solid var(--line); border-radius: 8px; }
+    .gs-sizes { display: grid; grid-template-columns: repeat(3, 1fr); gap: 8px; }
+    .gs-size { display: flex; flex-direction: column; align-items: center; gap: 6px; padding: 10px 6px; font-size: 13px; font-weight: 600; text-align: center; background: var(--surface-2); border: 1px solid var(--line); border-radius: 8px; color: var(--ink); }
+    .gs-size svg { width: 44px; height: 36px; }
+    .gs-size[aria-pressed="true"] { border-color: var(--hue); background: var(--hue-soft); color: var(--hue-ink); box-shadow: inset 0 0 0 1px var(--hue); }
+    .gs-tipline { display: flex; gap: 8px; align-items: baseline; margin-top: 14px; font-size: 15px; color: var(--ink-soft); }
+    .gs-tipline b { flex: none; color: var(--manila-ink); font-weight: 600; }
+
+    /* step 2: a calm, centred reading moment */
+    .gs-centre { text-align: center; }
+    .gs-rules { display: flex; flex-wrap: wrap; justify-content: center; gap: 8px; margin: 0 0 18px; padding: 0; list-style: none; }
+    .gs-rules li { padding: 5px 14px; border-radius: 999px; font-size: 14px; font-weight: 600; border: 1px solid var(--hue); background: var(--hue-soft); color: var(--hue-ink); }
+    .gs-quote { max-width: 34em; margin: 0 auto; font: italic 400 17px/1.6 var(--font-display); color: var(--ink); }
+    .gs-quote-by { display: block; margin-top: 6px; font: 600 12px var(--font-mono); letter-spacing: 0.08em; text-transform: uppercase; font-style: normal; color: var(--ink-soft); }
+
+    /* step 3: a short pause with three big switches */
+    .gs-tiles { display: grid; grid-template-columns: repeat(3, 1fr); gap: 12px; max-width: 620px; margin: 0 auto 18px; }
+    .phone .gs-tiles { grid-template-columns: 1fr; }
+    .gs-tile { display: flex; flex-direction: column; align-items: center; gap: 10px; padding: 18px 10px; font-size: 15px; font-weight: 600; background: var(--surface); border: 1px solid var(--line); border-radius: 12px; color: var(--ink-soft); }
+    .gs-tile svg { width: 40px; height: 40px; }
+    .gs-tile[aria-pressed="true"] { color: var(--good-ink); background: var(--good-soft); border-color: var(--good); }
+
+    /* step 4: a blank page with notes in the margin */
+    .gs-sheet-wrap { display: grid; grid-template-columns: minmax(0, 1fr) 190px; gap: 16px; align-items: start; }
+    .phone .gs-sheet-wrap { grid-template-columns: 1fr; }
+    .gs-sheet { position: relative; padding: 18px 20px 14px 46px; border-radius: 4px 4px 10px 10px; background: var(--surface-2); border: 1px solid var(--line); box-shadow: var(--shadow-card); }
+    .gs-sheet::before { content: ""; position: absolute; top: 0; bottom: 0; left: 32px; width: 2px; background: color-mix(in srgb, var(--danger) 45%, transparent); }
+    .gs-sheet textarea { display: block; width: 100%; min-height: 330px; padding: 0; border: 0; resize: vertical; background: repeating-linear-gradient(to bottom, transparent 0, transparent 31px, var(--line) 31px, var(--line) 32px); line-height: 32px; font-size: 17px; }
+    .gs-sheet textarea:focus { outline: none; }
+    .gs-sheet-foot { display: flex; justify-content: space-between; gap: 10px; margin-top: 8px; font: 13px var(--font-mono); color: var(--ink-soft); }
+    .gs-margin h3 { margin: 4px 0 8px; font: 600 13px var(--font-mono); letter-spacing: 0.08em; text-transform: uppercase; color: var(--ink-soft); }
+    .gs-sticky { display: block; width: 100%; margin-bottom: 8px; padding: 8px 10px; text-align: left; font-size: 14px; font-weight: 600; background: var(--manila-soft); color: var(--manila-ink); border: 1px solid color-mix(in srgb, var(--manila) 50%, transparent); border-radius: 4px; transform: rotate(-0.6deg); }
+    .gs-sticky:nth-child(odd) { transform: rotate(0.5deg); }
+    .gs-sticky span { display: block; margin-top: 4px; font-weight: 400; color: var(--ink); }
+
+    /* step 5: your marks as a bar, then a table to mark */
+    .gs-bar-block { margin: 0 0 18px; padding: 14px 16px; background: var(--surface); border: 1px solid var(--line); border-radius: 12px; }
+    .gs-bar { display: flex; height: 26px; border-radius: 6px; overflow: hidden; background: var(--line); }
+    .gs-bar i { display: block; height: 100%; }
+    .gs-bar i[data-k="right"] { background: var(--good); } .gs-bar i[data-k="partly"] { background: var(--manila); }
+    .gs-bar i[data-k="wrong"] { background: var(--danger); } .gs-bar i[data-k="missed"] { background: var(--ink-soft); opacity: 0.6; }
+    .gs-legend { display: flex; flex-wrap: wrap; gap: 6px 16px; margin-top: 8px; font-size: 14px; }
+    .gs-legend span::before { content: ""; display: inline-block; width: 10px; height: 10px; margin-right: 6px; border-radius: 2px; background: var(--c); }
+    .gs-legend .last { margin-left: auto; color: var(--ink-soft); }
+    .gs-legend .last::before { display: none; }
+    .gs-table { width: 100%; border-collapse: collapse; font-size: 15px; }
+    .gs-table th { text-align: left; padding: 6px 8px; font: 600 12px var(--font-mono); letter-spacing: 0.06em; text-transform: uppercase; color: var(--ink-soft); border-bottom: 1px solid var(--line); }
+    .gs-table td { padding: 8px; border-bottom: 1px solid var(--line); vertical-align: middle; }
+    .gs-table input[type="text"] { width: 100%; padding: 5px 8px; font-size: 14px; background: var(--surface-2); border: 1px solid var(--line); border-radius: 6px; }
+    .gs-marks { display: inline-flex; gap: 4px; }
+    .gs-mark { min-height: 32px; padding: 3px 10px; font-size: 13px; font-weight: 600; color: var(--ink-soft); background: var(--surface); border: 1px solid var(--line); border-radius: 6px; }
+    .gs-mark[aria-pressed="true"][data-mark="right"] { color: var(--good-ink); background: var(--good-soft); border-color: var(--good); }
+    .gs-mark[aria-pressed="true"][data-mark="partly"] { color: var(--manila-ink); background: var(--manila-soft); border-color: var(--manila); }
+    .gs-mark[aria-pressed="true"][data-mark="wrong"] { color: var(--danger-ink); background: var(--danger-soft); border-color: var(--danger); }
+    .gs-sure { display: flex; align-items: center; gap: 6px; margin-top: 4px; font-size: 13px; color: var(--ink-soft); }
+    .gs-missed { margin-top: 16px; }
+    .gs-missed h3 { margin: 0 0 6px; font-size: 16px; font-weight: 600; }
+    .gs-missed textarea { width: 100%; min-height: 76px; padding: 8px 12px; background: var(--surface-2); border: 1px solid var(--line); border-radius: 8px; }
+    .gs-kinds { display: grid; grid-template-columns: repeat(3, 1fr); gap: 10px; margin-top: 18px; }
+    .phone .gs-kinds { grid-template-columns: 1fr; }
+    .gs-kind { padding: 10px 12px; border-radius: 8px; border-top: 3px solid var(--hue); background: var(--surface); font-size: 14px; }
+    .gs-kind b { display: block; margin-bottom: 2px; color: var(--hue-ink); }
+
+    /* step 6: one card at a time */
+    .gs-deck { display: flex; flex-direction: column; align-items: center; gap: 14px; margin: 6px 0 18px; }
+    .gs-flash { width: min(560px, 100%); min-height: 250px; display: flex; flex-direction: column; justify-content: center; gap: 12px; padding: 28px 30px; text-align: center; background: var(--surface); border: 1px solid var(--line); border-top: 5px solid var(--hue); border-radius: 14px; box-shadow: var(--shadow-card), 8px 8px 0 -2px var(--surface-2), 16px 16px 0 -4px color-mix(in srgb, var(--surface-2) 70%, transparent); }
+    .gs-flash-from { margin: 0; font: 600 12px var(--font-mono); letter-spacing: 0.08em; text-transform: uppercase; color: var(--hue-ink); }
+    .gs-flash-cue { margin: 0; font: 500 21px/1.45 var(--font-display); }
+    .gs-flash-answer { margin: 0; padding: 10px 14px; border-radius: 8px; background: var(--hue-soft); font-size: 17px; font-weight: 600; color: var(--ink); }
+    .gs-flash-actions { display: flex; justify-content: center; gap: 10px; }
+    .gs-dots { display: flex; gap: 8px; }
+    .gs-dots i { width: 12px; height: 12px; border-radius: 50%; background: var(--line); }
+    .gs-dots i.got { background: var(--good); } .gs-dots i.now { outline: 2px solid var(--accent); outline-offset: 2px; } .gs-dots i.again { background: var(--manila); }
+    .gs-aside { max-width: 560px; margin: 0 auto; padding: 10px 14px; border-left: 3px solid var(--accent); background: var(--accent-soft); border-radius: 0 8px 8px 0; font-size: 15px; }
+
+    /* step 7: a timeline, then index cards */
+    .gs-timeline { position: relative; display: grid; grid-template-columns: repeat(3, 1fr); gap: 12px; margin: 0 0 22px; padding: 18px 16px 16px; background: var(--surface); border: 1px solid var(--line); border-radius: 12px; }
+    .phone .gs-timeline { grid-template-columns: 1fr; }
+    .gs-timeline::before { content: ""; position: absolute; left: 16%; right: 16%; top: 34px; height: 3px; border-radius: 3px; background: linear-gradient(90deg, var(--accent), var(--manila)); }
+    .phone .gs-timeline::before { display: none; }
+    .gs-when { position: relative; display: flex; flex-direction: column; align-items: center; gap: 6px; text-align: center; }
+    .gs-when .dot { width: 34px; height: 34px; display: grid; place-items: center; border-radius: 50%; border: 2px solid var(--hue); background: var(--surface); color: var(--hue-ink); font: 600 13px var(--font-mono); }
+    .gs-when.past .dot { background: var(--hue); color: var(--paper); }
+    .gs-when b { font-size: 15px; }
+    .gs-when span:last-child { font-size: 14px; color: var(--ink-soft); max-width: 16em; }
+    .gs-index { display: grid; grid-template-columns: repeat(3, 1fr); gap: 14px; padding-top: 22px; }
+    .phone .gs-index { grid-template-columns: 1fr; gap: 36px; }
+    .gs-icard { position: relative; padding: 12px 14px; background: var(--surface); border: 1px solid var(--line); border-top: 3px solid var(--hue); border-radius: 2px 10px 10px 10px; box-shadow: var(--shadow-card); }
+    .gs-icard::before { content: attr(data-tab); position: absolute; top: -24px; left: -1px; padding: 2px 12px; border-radius: 8px 8px 0 0; background: var(--hue); color: var(--paper); font: 600 12px var(--font-mono); }
+    .gs-icard textarea { width: 100%; min-height: 96px; padding: 0; border: 0; resize: none; background: repeating-linear-gradient(to bottom, transparent 0, transparent 25px, var(--line) 25px, var(--line) 26px); line-height: 26px; font-size: 15px; }
+    .gs-icard textarea:focus { outline: none; }
+
+    /* the summary */
+    [data-kind="miss"] { --hue: var(--danger); --hue-soft: var(--danger-soft); --hue-ink: var(--danger-ink); } /* coral, as the stats pages use for "needs work" */
+    .gs-summary { display: flex; flex-direction: column; gap: 16px; width: 100%; max-width: 820px; margin: 0 auto; }
+    .gs-summary-head { padding: 22px 22px 18px; border: 1px solid var(--line); border-radius: 12px; background: linear-gradient(135deg, var(--good-soft) 0%, var(--surface) 78%); box-shadow: var(--shadow-card); }
+    .gs-summary-head h2 { margin: 6px 0 4px; font-size: 28px; font-weight: 600; }
+    .gs-summary-head p { margin: 0; color: var(--ink-soft); }
+    .gs-two-bars { display: grid; gap: 12px; }
+    .gs-two-bars p { margin: 0 0 4px; font-size: 14px; font-weight: 600; }
+    .gs-list { margin: 0; padding-left: 20px; }
+    .gs-list li { margin-bottom: 4px; }
+    .gs-actions { display: flex; flex-wrap: wrap; gap: 10px; }
+    .btn.gs-teal { background: var(--teal); border-color: var(--teal); color: var(--paper); }
+  </style>
+</head>
+<body>
+  <div class="m-page">
+    <h1>Guided steps, a different design for each step</h1>
+    <p class="m-lede">Second version, after your notes on the first. Each step's middle is laid out for the work done in it, so no two steps look the same. Pictures are large, and some steps use a different kind of visual: the page you write on, a bar of your own marks, a deck of cards, a timeline. The top (step, topic, title) and the Back / Next row at the bottom stay the same everywhere, so you always know where you are. What you type carries from step to step. Switch to <b>Today</b> to compare with the real screen. The notes are sample data for a biology topic.</p>
+    <div class="m-controls">
+      <div class="m-seg" role="group" aria-label="Step" id="step-picker"></div>
+      <div class="m-seg" role="group" aria-label="Version">
+        <button type="button" data-version="new" aria-pressed="true">New</button>
+        <button type="button" data-version="today" aria-pressed="false">Today</button>
+      </div>
+      <div class="m-seg" role="group" aria-label="Width">
+        <button type="button" data-width="laptop" aria-pressed="true">Laptop</button>
+        <button type="button" data-width="phone" aria-pressed="false">Phone</button>
+      </div>
+      <div class="m-seg" role="group" aria-label="Colours">
+        <button type="button" data-theme-pick="dark" aria-pressed="true">Dark</button>
+        <button type="button" data-theme-pick="light" aria-pressed="false">Light</button>
+      </div>
+    </div>
+    <div class="m-stage" id="stage"></div>
+    <section class="m-notes" id="notes"></section>
+  </div>
+
+  <script type="module">
+    import { button, el } from "../../src/dom.js";
+    import { renderIcon } from "../../src/icons.js";
+    import { METHODS } from "../../src/methods.js";
+    import { renderSession, stopTicking } from "../../src/session-view.js";
+    import { goToStep, startSession } from "../../src/session.js";
+    import { sideCard, withSide } from "../../src/side-layout.js";
+    import { renderVisual } from "../../src/visuals.js";
+
+    const recall = METHODS.find((m) => m.id === "active-recall");
+    const SUBJECT = "science";
+    const base = startSession(recall, Date.now(), SUBJECT);
+    const steps = base.plan.steps; // the real step text for biology, as the app resolves it
+
+    // ---------- what the student has typed so far (sample data, shared by every step) ----------
+    const state = {
+      topic: "Cell respiration",
+      size: "pages",
+      cleared: new Set(["notes"]),
+      recallText: ["Glycolysis happens in the cytoplasm", "Glucose splits into two pyruvate", "Krebs cycle happens in the mitochondria", "The electron transport chain makes most of the ATP", "Oxygen is the final electron acceptor", "NADH carries oxygen to the chain ?", "Fermentation happens when there is no oxygen", "About 36 ATP per glucose"].join("\n"),
+      marks: { 0: "right", 1: "right", 2: "partly", 3: "right", 4: "right", 5: "wrong", 6: "right", 7: "partly" },
+      sure: { 5: true },
+      fixes: { 2: "In the matrix of the mitochondria", 5: "NADH carries electrons, not oxygen", 7: "About 30–32 in newer estimates" },
+      missedText: "Pyruvate becomes acetyl-CoA before the Krebs cycle\nFADH₂ carries electrons too",
+      deck: {}, // card key → "got" | "again"
+      deckAt: 0,
+      showing: false,
+      openSticky: null,
+      questions: ["What happens to pyruvate before the Krebs cycle?", "Which molecules carry electrons to the chain, and what do they carry?", ""],
+      reminder: false,
+    };
+    const lines = (text) => text.split("\n").map((line) => line.trim()).filter(Boolean);
+    const recallLines = () => lines(state.recallText);
+    const missedLines = () => lines(state.missedText);
+    function counts() {
+      const c = { right: 0, partly: 0, wrong: 0, missed: missedLines().length };
+      recallLines().forEach((_, i) => { if (c[state.marks[i]] !== undefined) c[state.marks[i]] += 1; });
+      return { ...c, total: recallLines().length + c.missed };
+    }
+    function deckCards() {
+      const fromLines = recallLines().map((text, i) => ({ i, text: text.replace(/\s*\?$/, ""), mark: state.marks[i] })).filter((l) => l.mark === "partly" || l.mark === "wrong")
+        .map((l) => ({ key: `l${l.i}`, kind: l.mark === "wrong" ? "miss" : "horizon", from: l.mark === "wrong" ? (state.sure[l.i] ? "Wrong, and you were sure" : "Wrong") : "Partly right", cue: `You wrote “${l.text}”. What's the full version?`, answer: state.fixes[l.i] || "(your correction from step 5)", summary: `“${l.text}”: ${state.fixes[l.i] || ""}` }));
+      const fromMissed = missedLines().map((text, i) => ({ key: `m${i}`, kind: "proven", from: "Missed", cue: `Something you missed, starting “${text.split(" ").slice(0, 2).join(" ")} …”`, answer: text, summary: text }));
+      return [...fromLines, ...fromMissed];
+    }
+    const gotCount = () => Object.values(state.deck).filter((s) => s === "got").length;
+    const sideResult = { 3: () => `${recallLines().length} written`, 4: () => `${counts().right} of ${counts().total} right`, 5: () => `${gotCount()} of ${deckCards().length}` };
+
+    // ---------- small drawings (in the app these would join src/icons.js) ----------
+    function svg(inner, box = "0 0 48 40") {
+      const node = document.createElementNS("http://www.w3.org/2000/svg", "svg");
+      for (const [k, v] of Object.entries({ viewBox: box, fill: "none", stroke: "currentColor", "stroke-width": "2", "stroke-linecap": "round", "stroke-linejoin": "round", "aria-hidden": "true" })) node.setAttribute(k, v);
+      node.innerHTML = inner;
+      return node;
+    }
+    const DRAW = {
+      pages: '<rect x="12" y="6" width="22" height="28" rx="2"/><path d="M16 4h20a2 2 0 0 1 2 2v26"/><path d="M17 14h12M17 19h12M17 24h8"/>',
+      ideas: '<circle cx="12" cy="14" r="4"/><circle cx="24" cy="10" r="4"/><circle cx="36" cy="16" r="4"/><circle cx="18" cy="28" r="4"/><circle cx="31" cy="29" r="4"/>',
+      example: '<path d="M8 32l8-10 7 6 9-14 8 8"/><path d="M8 8v24h32"/>',
+      notes: '<path d="M10 6h20l8 8v22H10z"/><path d="M30 6v8h8"/><path d="M6 20h36" stroke-dasharray="3 3"/>',
+      phone: '<rect x="14" y="4" width="20" height="34" rx="4"/><path d="M21 33h6"/><path d="M8 8l32 26"/>',
+      tabs: '<rect x="6" y="8" width="36" height="26" rx="3"/><path d="M6 15h36M12 11.5h4M20 11.5h4"/><path d="M18 22l12 8M30 22l-12 8"/>',
+    };
+
+    // ---------- shared parts ----------
+    function head(index) {
+      return el("div", { className: "gs-head" }, [
+        el("p", { className: "progress", text: `Active Recall for Biology · step ${index + 1} of ${steps.length}` }),
+        ...(index > 0 ? [el("p", { className: "gs-topic", attrs: { "data-kind": "practice" } }, [renderIcon("review"), state.topic])] : []),
+        el("h2", { text: steps[index].title }),
+      ]);
+    }
+    function nav(index, stateText) {
+      return el("div", { className: "gs-nav" }, [button("Back"), el("div", { className: "gs-nav-right" }, [el("span", { className: "gs-state", text: stateText }), button(index === steps.length - 1 ? "Finish session" : "Next step", { primary: true })])]);
+    }
+    const bigPicture = (step, size = "") => el("div", { className: `gs-big ${size}`.trim() }, [renderVisual(step.visual, { subject: SUBJECT }).node]);
+    /** The first sentence or so of a step's guidance, and the rest, which opens in place. */
+    function shortened(text, minWords = 18) {
+      const sentences = text.match(/[^.!?]+[.!?]+(\s|$)/g) ?? [text];
+      let first = ""; let i = 0;
+      while (i < sentences.length && (i === 0 || first.split(" ").length < minWords)) { first += sentences[i]; i += 1; }
+      return [first.trim(), sentences.slice(i).join("").trim()];
+    }
+    const more = (rest) => (rest ? [el("details", { className: "gs-more" }, [el("summary", { text: "Read more" }), el("p", { text: rest })])] : []);
+    function toggle(className, pressed, children, onClick) {
+      const node = el("button", { className, attrs: { type: "button", "aria-pressed": String(pressed) } }, children);
+      node.addEventListener("click", () => { onClick(); draw(); });
+      return node;
+    }
+    function checkbox(checked, label, onChange, style = "") {
+      const box = el("input", { attrs: { type: "checkbox", ...(checked ? { checked: "" } : {}) } });
+      box.addEventListener("change", () => onChange(box.checked));
+      return el("label", { className: "gs-sure", attrs: style ? { style } : {} }, [box, label]);
+    }
+
+    // ---------- each step's own body ----------
+    // 1. Set-up: a large picture, then two choices side by side; how-to-think sits under them as one quiet line.
+    function stepChoose(step) {
+      const topic = el("input", { attrs: { type: "text", value: state.topic, "aria-label": "Topic" } });
+      topic.addEventListener("input", () => { state.topic = topic.value; });
+      const recent = ["Cell respiration", "Genetics", "Photosynthesis"].map((name) => toggle("pick", state.topic === name, [name], () => { state.topic = name; }));
+      const sizes = [["pages", "1–2 pages"], ["ideas", "3–5 key ideas"], ["example", "One worked example"]].map(([id, label]) => toggle("gs-size", state.size === id, [svg(DRAW[id]), label], () => { state.size = id; }));
+      const [first, rest] = shortened(step.mindset);
+      return [
+        bigPicture(step),
+        el("div", { className: "gs-pair" }, [
+          el("section", { className: "gs-panel", attrs: { "data-kind": "practice" } }, [el("h3", { text: "What are you studying?" }), topic, el("div", { className: "picks", attrs: { style: "margin-top:10px" } }, recent)]),
+          el("section", { className: "gs-panel", attrs: { "data-kind": "material" } }, [el("h3", { text: "How much this round?" }), el("div", { className: "gs-sizes" }, sizes)]),
+        ]),
+        el("p", { className: "gs-tipline" }, [el("b", { text: "Rule of thumb" }), step.tip]),
+        el("div", { attrs: { style: "margin-top:14px" } }, [el("p", { className: "gs-quiet", text: first }), ...more(rest)]),
+      ];
+    }
+    // 2. Reading: centred and calm, the picture large, three rules as pills, one line of advice set like a quote.
+    function stepStudy(step) {
+      const [first, rest] = shortened(step.mindset, 10);
+      return [
+        el("p", { className: "gs-lead center", text: "Read it once, carefully, as if someone will ask you about it afterwards." }),
+        bigPicture(step, "medium"),
+        el("ul", { className: "gs-rules", attrs: { "data-kind": "material" } }, ["Read once", "No highlighting", "Notice headings and bold terms"].map((t) => el("li", { text: t }))),
+        el("div", { className: "gs-centre" }, [el("p", { className: "gs-quote" }, [first, el("span", { className: "gs-quote-by", text: "How to think about it" })]), ...more(rest)]),
+        el("p", { className: "gs-tipline", attrs: { style: "justify-content:center" } }, [el("b", { text: "If it makes no sense" }), "pause here and try Feynman or Self-Explanation first."]),
+      ];
+    }
+    // 3. A pause: a picture, three big switches, one sentence. The shortest step.
+    function stepClose(step) {
+      const tiles = [["notes", "Notes closed"], ["phone", "Phone away"], ["tabs", "Other tabs closed"]].map(([id, label]) =>
+        toggle("gs-tile", state.cleared.has(id), [svg(DRAW[id]), label], () => { if (state.cleared.has(id)) state.cleared.delete(id); else state.cleared.add(id); }));
+      const [first, rest] = shortened(step.mindset, 12);
+      return [
+        bigPicture(step, "medium"),
+        el("p", { className: "gs-lead center", text: "Put everything out of sight before you start." }),
+        el("div", { className: "gs-tiles", attrs: { "data-kind": "done" } }, tiles),
+        el("div", { className: "gs-centre" }, [el("p", { className: "gs-quiet", text: first }), ...more(rest)]),
+      ];
+    }
+    // 4. Writing: a lined page you type on, with the "when you're stuck" advice as notes in the margin. No picture: the page is the visual.
+    function stepRecall(step) {
+      const box = el("textarea", { attrs: { "aria-label": "What you remember, one idea per line", spellcheck: "false" } });
+      box.value = state.recallText;
+      const count = el("span");
+      const setCount = () => { count.textContent = `${recallLines().length} ideas so far`; };
+      box.addEventListener("input", () => { state.recallText = box.value; setCount(); });
+      setCount();
+      const STICKIES = [
+        ["What was the heading?", "Think of the heading it sat under, then what came beneath it."],
+        ["What came before or after?", "Pick a line you wrote. What led to it, and what did it lead to?"],
+        ["An example?", "Think of an example from class or the reading, and what it showed."],
+        ["What would a test ask?", "Write a question a test could ask about this, then answer it."],
+      ].map(([q, hint]) => toggle("gs-sticky", state.openSticky === q, [q, ...(state.openSticky === q ? [el("span", { text: hint })] : [])], () => { state.openSticky = state.openSticky === q ? null : q; }));
+      const [first, rest] = shortened(step.mindset);
+      return [
+        el("p", { className: "gs-lead", text: "Write down everything you remember, without looking. Keep going until nothing new comes for about a minute." }),
+        el("div", { className: "gs-sheet-wrap" }, [
+          el("div", {}, [el("div", { className: "gs-sheet" }, [box]), el("div", { className: "gs-sheet-foot" }, [count, el("span", { text: "Add a ? to anything you're guessing" })])]),
+          el("aside", { className: "gs-margin" }, [el("h3", { text: "When you're stuck" }), ...STICKIES]),
+        ]),
+        el("div", { attrs: { style: "margin-top:14px" } }, [el("p", { className: "gs-quiet", text: `For biology: ${step.example}` }), el("p", { className: "gs-quiet", text: first, attrs: { style: "margin-top:6px" } }), ...more(rest)]),
+      ];
+    }
+    // 5. Checking: your result as a bar that changes as you mark, a table to mark, and the three kinds of miss as a key.
+    function stepCheck() {
+      const c = counts();
+      const seg = (k, n) => el("i", { attrs: { "data-k": k, style: `width:${(n / Math.max(1, c.total)) * 100}%` } });
+      const rows = recallLines().map((text, i) => {
+        const marks = [["right", "Right"], ["partly", "Partly"], ["wrong", "Wrong"]].map(([id, label]) => {
+          const mark = toggle("gs-mark", state.marks[i] === id, [label], () => { state.marks[i] = id; });
+          mark.setAttribute("data-mark", id);
+          return mark;
+        });
+        const needsFix = state.marks[i] === "partly" || state.marks[i] === "wrong";
+        const fix = el("input", { attrs: { type: "text", value: state.fixes[i] ?? "", placeholder: "From your notes", "aria-label": `The right version of: ${text}` } });
+        fix.addEventListener("input", () => { state.fixes[i] = fix.value; });
+        return el("tr", {}, [
+          el("td", { text }),
+          el("td", {}, [el("span", { className: "gs-marks" }, marks), ...(state.marks[i] === "wrong" ? [checkbox(state.sure[i], "I was sure", (on) => { state.sure[i] = on; })] : [])]),
+          el("td", {}, needsFix ? [fix] : []),
+        ]);
+      });
+      const missed = el("textarea", { attrs: { "aria-label": "What you missed completely, one per line" } });
+      missed.value = state.missedText;
+      missed.addEventListener("change", () => { state.missedText = missed.value; draw(); });
+      const KINDS = [["proven", "Blank", "You had nothing. Learn it again before re-testing."], ["horizon", "Partly", "You had a piece. Link it to the rest."], ["miss", "Sure, but wrong", "The most useful to find: a surprise corrects a belief best."]];
+      return [
+        el("div", { className: "gs-bar-block" }, [
+          el("div", { className: "gs-bar", attrs: { role: "img", "aria-label": `${c.right} right, ${c.partly} partly, ${c.wrong} wrong, ${c.missed} missed` } }, [seg("right", c.right), seg("partly", c.partly), seg("wrong", c.wrong), seg("missed", c.missed)]),
+          el("div", { className: "gs-legend" }, [
+            el("span", { text: `${c.right} right`, attrs: { style: "--c: var(--good)" } }), el("span", { text: `${c.partly} partly`, attrs: { style: "--c: var(--manila)" } }),
+            el("span", { text: `${c.wrong} wrong`, attrs: { style: "--c: var(--danger)" } }), el("span", { text: `${c.missed} missed`, attrs: { style: "--c: var(--ink-soft)" } }),
+            el("span", { className: "last", text: "Last time on this topic: 4 of 9 right" }),
+          ]),
+        ]),
+        el("p", { className: "gs-lead", text: "Open your notes and mark each line. Write the right version of anything that wasn't." }),
+        el("table", { className: "gs-table" }, [el("thead", {}, [el("tr", {}, [el("th", { text: "What you wrote" }), el("th", { text: "Mark" }), el("th", { text: "The right version" })])]), el("tbody", {}, rows)]),
+        el("div", { className: "gs-missed" }, [el("h3", { text: "Anything you missed completely" }), missed]),
+        el("div", { className: "gs-kinds" }, KINDS.map(([kind, name, text]) => el("div", { className: "gs-kind", attrs: { "data-kind": kind } }, [el("b", { text: name }), text]))),
+      ];
+    }
+    // 6. Re-testing: one large card at a time from a deck of your misses; "Not yet" puts it back.
+    function stepRetest(step) {
+      const cards = deckCards();
+      const left = cards.filter((card) => state.deck[card.key] !== "got");
+      const card = left.length ? left[state.deckAt % left.length] : null;
+      const dots = cards.map((x) => el("i", { className: state.deck[x.key] === "got" ? "got" : x === card ? "now" : state.deck[x.key] === "again" ? "again" : "" }));
+      const answer = (value) => () => { state.deck[card.key] = value; state.showing = false; if (value === "again") state.deckAt += 1; draw(); };
+      const flash = card
+        ? el("div", { className: "gs-flash", attrs: { "data-kind": card.kind } }, [
+          el("p", { className: "gs-flash-from", text: card.from }),
+          el("p", { className: "gs-flash-cue", text: card.cue }),
+          ...(state.showing ? [el("p", { className: "gs-flash-answer", text: card.answer })] : []),
+          el("div", { className: "gs-flash-actions" }, state.showing
+            ? [button("Got it", { primary: true, onClick: answer("got") }), button("Not yet", { onClick: answer("again") })]
+            : [button("Show the answer", { primary: true, onClick: () => { state.showing = true; draw(); } })]),
+        ])
+        : el("div", { className: "gs-flash", attrs: { "data-kind": "done" } }, [el("p", { className: "gs-flash-cue", text: "All of today's misses came back." })]);
+      const [first, rest] = shortened(step.mindset, 14);
+      return [
+        el("p", { className: "gs-lead center", text: "Notes closed. Say or write each answer before you show it." }),
+        el("div", { className: "gs-deck" }, [flash, el("div", { className: "gs-dots", attrs: { role: "img", "aria-label": `${cards.length - left.length} of ${cards.length} recalled` } }, dots)]),
+        el("div", { className: "gs-aside" }, [first, ...more(rest)]),
+      ];
+    }
+    // 7. Leaving: what happens next as a timeline, then your questions on index cards.
+    function stepNextTime(step) {
+      const c = counts();
+      const when = (cls, kind, dot, title, text) => el("div", { className: `gs-when ${cls}`.trim(), attrs: { "data-kind": kind } }, [el("span", { className: "dot", text: dot }), el("b", { text: title }), el("span", { text })]);
+      const cards = state.questions.map((q, i) => {
+        const box = el("textarea", { attrs: { "aria-label": `Question ${i + 1}`, placeholder: "A question about something you missed" } });
+        box.value = q;
+        box.addEventListener("input", () => { state.questions[i] = box.value; });
+        return el("div", { className: "gs-icard", attrs: { "data-kind": i === 2 ? "material" : "history", "data-tab": `Question ${i + 1}` } }, [box]);
+      });
+      const [first, rest] = shortened(step.mindset, 14);
+      return [
+        el("div", { className: "gs-timeline" }, [
+          when("past", "struggle", "✓", "Today", `${c.right} of ${c.total} right, ${deckCards().length} misses re-tested`),
+          when("", "history", "1", "Tomorrow", "Start with the questions below, before any notes"),
+          when("", "history", "7", "In about a week", "The same questions again, and whatever slipped"),
+        ]),
+        el("p", { className: "gs-lead", text: "Write two or three questions to start with next time. Two are drafted from today's misses." }),
+        el("div", { className: "gs-index" }, cards),
+        el("div", { attrs: { style: "margin-top:16px" } }, [el("p", { className: "gs-quiet", text: first }), ...more(rest)]),
+        checkbox(state.reminder, "I've set a reminder for tomorrow, wherever I keep them", (on) => { state.reminder = on; }, "margin-top:12px;font-size:15px"),
+      ];
+    }
+
+    const STEPS = {
+      0: { body: stepChoose, state: () => (state.topic && state.size ? "Topic and size chosen" : "Choose a topic and a size") },
+      1: { body: stepStudy, state: () => "Move on once you've read it through" },
+      2: { body: stepClose, state: () => `${state.cleared.size} of 3 cleared` },
+      3: { body: stepRecall, state: () => `${recallLines().length} ideas written` },
+      4: { body: stepCheck, state: () => `${Object.keys(state.marks).length} of ${recallLines().length} marked` },
+      5: { body: stepRetest, state: () => `${gotCount()} of ${deckCards().length} recalled` },
+      6: { body: stepNextTime, state: () => `${state.questions.filter((q) => q.trim()).length} questions written` },
+    };
+
+    function stepsCard(current) {
+      const rows = steps.map((step, i) => {
+        const status = i === current ? "You are here" : i < current ? (sideResult[i]?.() ?? "Done") : "";
+        return el("li", {}, [el("button", { className: `step-row${i === current ? " current" : ""}`, attrs: { type: "button" } }, [
+          el("span", { className: "step-row-title", text: `${i + 1}. ${step.title}` }),
+          el("span", { className: "step-row-meta", text: [step.minutes > 0 ? `${step.minutes} min` : "no timer", status].filter(Boolean).join(" · ") }),
+        ])]);
+      });
+      return sideCard("coach", "Steps", [el("ol", { className: "step-list" }, rows)], "side-steps");
+    }
+    const timerParts = (step) => [el("p", { className: "clock", text: `${step.minutes}:00`, attrs: { role: "timer" } }), el("p", { className: "clock-status", text: "Timer paused. Press start when you begin this step." }), button("Start timer", { primary: true })];
+
+    function renderNewStep(index) {
+      const step = steps[index];
+      const phone = width === "phone";
+      const main = [head(index), ...(phone && step.minutes > 0 ? [el("div", { className: "timer-block" }, timerParts(step))] : []), ...STEPS[index].body(step), nav(index, STEPS[index].state())];
+      if (phone) return el("section", { className: "session" }, main);
+      return el("section", { className: "session" }, [withSide(main, { label: "Active Recall session", keep: [...(step.minutes > 0 ? [sideCard("coach", "Timer", timerParts(step), "side-timer")] : []), stepsCard(index)] })]);
+    }
+
+    function renderNewSummary() {
+      const c = counts();
+      const cards = deckCards();
+      const got = gotCount();
+      const still = cards.filter((card) => state.deck[card.key] !== "got");
+      const bar = (parts, label) => el("div", { className: "gs-bar", attrs: { role: "img", "aria-label": label } }, parts.map(([k, n]) => el("i", { attrs: { "data-k": k, style: `width:${(n / Math.max(1, c.total)) * 100}%` } })));
+      return el("section", { className: "gs-summary" }, [
+        el("div", { className: "gs-summary-head" }, [el("p", { className: "badge", text: "Session complete" }), el("h2", { text: `Active Recall on ${state.topic}` }), el("p", { text: "22 minutes · 7 of 7 steps · saved to History and to the topic" })]),
+        el("div", { className: "gs-bar-block gs-two-bars" }, [
+          el("div", {}, [el("p", { text: `First try: ${c.right} of ${c.total} right (last time 4 of 9)` }), bar([["right", c.right], ["partly", c.partly], ["wrong", c.wrong], ["missed", c.missed]], "first try")]),
+          el("div", {}, [el("p", { text: `After re-testing: ${c.right + got} of ${c.total}` }), bar([["right", c.right + got], ["missed", c.total - c.right - got]], "after re-testing")]),
+        ]),
+        el("section", { className: "gs-panel", attrs: { "data-kind": "horizon" } }, [el("h3", { text: still.length ? "Still to work on" : "Nothing left from today" }), ...(still.length ? [el("ul", { className: "gs-list" }, still.map((card) => el("li", { text: card.summary })))] : [el("p", { className: "gs-quiet", text: "Every miss came back on the re-test." })])]),
+        el("section", { className: "gs-panel", attrs: { "data-kind": "history" } }, [el("h3", { text: "Your questions for next time" }), el("ol", { className: "gs-list" }, state.questions.filter((q) => q.trim()).map((q) => el("li", { text: q })))]),
+        el("div", { className: "gs-actions" }, [(() => { const b = button(`Practise ${state.topic}`); b.classList.add("gs-teal"); return b; })(), button("Back to Coach me")]),
+      ]);
+    }
+
+    // Today, drawn by the app's own code.
+    function renderToday(index) {
+      if (index === "summary") {
+        return el("section", { className: "done" }, [
+          el("div", { className: "done-head" }, [el("span", { className: "done-icon" }, [renderIcon("done")]), el("p", { className: "badge", text: "Session complete" })]),
+          el("h2", { text: "Nice work. You finished Active Recall." }), el("p", { text: "Saved to your recent sessions." }),
+          el("div", { className: "card-action" }, [button("Back to Coach me", { primary: true })]),
+        ]);
+      }
+      const node = renderSession({ method: recall, subject: SUBJECT, subjectLabel: "Biology", session: goToStep(base, index, Date.now()), onUpdate() {}, onNext() {}, onFinishEarly() {}, onLeave() {}, onReadMore() {}, wide: width === "laptop" });
+      stopTicking();
+      return node;
+    }
+
+    // ---------- what each design is for ----------
+    const NOTES = {
+      0: ["Set-up: the picture runs the full width, then two choices side by side. Sizes are three tiles with small drawings in place of a sentence.", "The topic is named here, from your Practice topics, so later steps use your weak spots and the session's notes stay with the topic.", "How to think about it is one quiet line, with the rest behind Read more."],
+      1: ["Reading happens away from the screen, so this step is calm and centred: one line, the picture, three rules as pills, and the advice set like a quote."],
+      2: ["A short pause between reading and recalling: the picture, three large switches to press as you clear things away, one sentence."],
+      3: ["The page you write on is the visual: a lined sheet with a margin. The advice for getting stuck is four notes in the margin you can open.", "The end of the step is in the lead line itself: until nothing new comes for about a minute."],
+      4: ["Your result is a bar at the top that changes as you mark. The table has your lines, the marks and the right version side by side.", "The three kinds of miss from the advice become a small key under the table."],
+      5: ["One large card at a time, from a deck of only your misses. Not yet puts the card back; the dots show where you are in the deck."],
+      6: ["What happens next as a timeline from today to a week from now, then your questions on index cards like the app's tabs. No reminders from the app; one tick suggests setting your own."],
+      summary: ["Two bars, first try and after re-testing, against last time; what's left; your questions; Practise this topic. One centred column."],
+    };
+    const GENERAL = ["Kept on every step: the step, topic and title at the top; Back, a short line on where you are in the step, and Next at the bottom; the timer and steps in the side column on a laptop.", "No guidance text was removed: what isn't shown sits behind Read more."];
+
+    // ---------- page controls ----------
+    const PICKS = [[0, "1"], [1, "2"], [2, "3"], [3, "4"], [4, "5"], [5, "6"], [6, "7"], ["summary", "Summary"]];
+    let shown = 0, version = "new", width = "laptop";
+    function draw() {
+      const stage = document.getElementById("stage");
+      const top = window.scrollY;
+      stage.classList.toggle("phone", width === "phone");
+      const screen = version === "today" ? renderToday(shown) : shown === "summary" ? renderNewSummary() : renderNewStep(shown);
+      stage.replaceChildren(el("div", { className: `app${width === "laptop" ? " with-side" : ""}` }, [screen]));
+      document.getElementById("notes").replaceChildren(el("h2", { text: version === "today" ? "This is the app as it is now" : "This step's design" }), el("ul", {}, [...(version === "today" ? [] : NOTES[shown]), ...GENERAL].map((text) => el("li", { text }))));
+      window.scrollTo(0, top);
+    }
+    document.getElementById("step-picker").replaceChildren(el("button", { text: "Step", attrs: { type: "button", disabled: "", style: "cursor:default" } }), ...PICKS.map(([id, label]) => el("button", { text: label, attrs: { type: "button", "data-step": String(id), "aria-pressed": String(id === shown) } })));
+    const pressOnly = (group, b) => document.querySelectorAll(group).forEach((x) => x.setAttribute("aria-pressed", String(x === b)));
+    document.querySelector(".m-controls").addEventListener("click", (event) => {
+      const b = event.target.closest("button");
+      if (!b) return;
+      if (b.dataset.step) { shown = b.dataset.step === "summary" ? "summary" : Number(b.dataset.step); pressOnly("[data-step]", b); }
+      if (b.dataset.version) { version = b.dataset.version; pressOnly("[data-version]", b); }
+      if (b.dataset.width) { width = b.dataset.width; pressOnly("[data-width]", b); }
+      if (b.dataset.themePick) { if (b.dataset.themePick === "light") document.documentElement.dataset.theme = "light"; else delete document.documentElement.dataset.theme; pressOnly("[data-theme-pick]", b); }
+      draw();
+    });
+    draw();
+  </script>
+</body>
+</html>

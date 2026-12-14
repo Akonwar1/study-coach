@@ -1,0 +1,35 @@
+*.iml
+.gradle
+/local.properties
+/.idea
+.DS_Store
+/build
+/captures
+.externalNativeBuild
+.cxx
+node_modules/
+dist/
+.env
+xcuserdata/
+DerivedData/
+__pycache__/
+.venv/
+
+# Downloaded research papers (publisher copyright; not for the public repo)
+papers/
+
+# Screenshots for the student to review a design change; not part of the app
+review-snapshots/
+
+# The key lives outside the project (~/.config/study-coach/practice.env); these stop a stray copy being committed
+.dev.vars
+.wrangler/
+
+# The design checker's cache (its settings, .impeccable/config.json, are kept)
+.impeccable/hook.cache.json
+
+# Local AI session logs and environment files: kept out of Git for now
+ai-logs/
+.env
+.env.*
+*.env

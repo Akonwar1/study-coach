@@ -1,0 +1,368 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>Study Coach mockups: guided steps where the picture is the tool</title>
+  <!-- Mockup for the guided sessions redesign, third version (2026-11-30), three Active Recall steps. After the second
+       version the student said: not enough variety yet; today's page was better apart from that; pictures had become the
+       whole page instead of a working part of it; and the pages felt clumped, tight and anxious. So this starts from today's
+       page (same text, same order, more room, fewer boxes) and makes each step's picture the thing you use: a desk you
+       clear, a sheet that fills as you write, a card table you flip and sort. Each step is laid out and behaves differently.
+       Not part of the app and never published: open it at http://localhost:8123/docs/mockups/guided-steps-pictures.html.
+       It uses the app's own styles.css, drawing kit and step text; "Today" draws the real screen with the app's own code. -->
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Literata:ital,opsz,wght@0,7..72,400..700;1,7..72,400..600&amp;family=Source+Code+Pro:wght@400;600&amp;family=Source+Sans+3:ital,wght@0,400..700;1,400&amp;display=swap">
+  <link rel="stylesheet" href="../../styles.css">
+  <style>
+    /* ---------- the mockup page around the screen ---------- */
+    .m-page { max-width: 1240px; margin: 0 auto; padding: 28px 20px 80px; }
+    .m-page > h1 { margin: 0 0 8px; font: 600 32px/1.2 var(--font-display); }
+    .m-lede { max-width: 860px; margin: 0 0 6px; color: var(--ink-soft); }
+    .m-controls { position: sticky; top: 0; z-index: 5; display: flex; flex-wrap: wrap; align-items: center; gap: 10px 16px; padding: 10px 0; background: var(--paper); }
+    .m-seg { display: inline-flex; flex-wrap: wrap; border: 1px solid var(--line); border-radius: 8px; overflow: hidden; }
+    .m-seg button { padding: 6px 12px; border: 0; background: var(--surface); font-weight: 600; font-size: 14px; color: var(--ink-soft); }
+    .m-seg button[aria-pressed="true"] { background: var(--accent); color: var(--paper); }
+    .m-stage { margin-top: 10px; padding: 8px 0 24px; border: 1px solid var(--line); border-radius: 12px; overflow-x: clip; } /* clip, not auto, so the side column can still stay in view */
+    .m-stage.phone { width: 392px; margin-left: auto; margin-right: auto; }
+    .m-stage:not(.phone) .app { min-width: 1080px; }
+    .m-notes { max-width: 900px; margin: 18px 0 0; padding: 14px 18px; border-left: 3px solid var(--manila); border-radius: 0 10px 10px 0; background: var(--surface); }
+    .m-notes h2 { margin: 0 0 6px; font: 600 19px var(--font-display); }
+    .m-notes ul { margin: 0; padding-left: 18px; font-size: 15px; }
+    .m-notes li { margin-bottom: 4px; }
+
+    /* ---------- today's step, with more room between its parts ---------- */
+    .roomy { display: flex; flex-direction: column; gap: 30px; }
+    .roomy h2 { margin-bottom: 0; }
+    .roomy .instruction { max-width: 62ch; margin: 0; }
+    .roomy .step-note { max-width: 62ch; margin: 0; }
+    .roomy .notes-group { display: flex; flex-direction: column; gap: 14px; }
+    .roomy .nav-row { margin-top: 6px; }
+    .note-more summary { width: fit-content; margin-top: 6px; font-size: 14px; font-weight: 600; color: var(--accent-strong); cursor: pointer; }
+    .note-more p { margin-top: 6px !important; }
+    .caption { margin: 8px 0 0; font-size: 14px; color: var(--ink-soft); text-align: center; }
+    .stage-centre { display: flex; flex-direction: column; align-items: center; }
+    @media (prefers-reduced-motion: reduce) { .moves, .moves * { transition: none !important; } }
+
+    /* step 3: a desk you clear by pressing what's on it (the picture sits centred, about half the column wide) */
+    .desk-pic { width: min(540px, 100%); }
+    .desk-pic svg { display: block; width: 100%; height: auto; }
+    .desk-pic .item { cursor: pointer; transition: transform 0.7s cubic-bezier(0.3, 0.7, 0.2, 1); }
+    .desk-pic .item:focus-visible { outline: none; }
+    .desk-pic .item:focus-visible .hit { stroke: var(--accent); stroke-width: 2; }
+    .desk-pic .item .hit { fill: transparent; stroke: transparent; }
+    .desk-pic .item:hover .hit { stroke: var(--accent); stroke-dasharray: 3 3; }
+    .desk-pic .item.away { cursor: default; }
+    .desk-pic .item.away:hover .hit { stroke: transparent; }
+    .desk-pic .blank { transition: stroke 0.6s, stroke-width 0.6s; }
+    .desk-pic.clear .blank { stroke: var(--accent); stroke-width: 2.2; }
+    .desk-pic .pen-in { opacity: 0; transition: opacity 0.6s 0.3s; }
+    .desk-pic.clear .pen-in { opacity: 1; }
+
+    /* step 4: write on the left, the sheet on the right fills as you go */
+    .write-pair { display: grid; grid-template-columns: minmax(0, 1fr) 230px; gap: 28px; align-items: start; }
+    .phone .write-pair { grid-template-columns: 1fr; }
+    .write-pair textarea { width: 100%; min-height: 300px; padding: 14px 16px; font: 17px/1.7 var(--font-body); color: var(--ink); background: var(--surface); border: 1px solid var(--line); border-radius: 10px; resize: vertical; }
+    .write-pair textarea:focus { outline: 2px solid var(--accent); outline-offset: 1px; }
+    .write-prompts { display: flex; flex-wrap: wrap; align-items: center; gap: 8px; margin-top: 12px; }
+    .write-prompts > span { font-size: 14px; color: var(--ink-soft); }
+    .write-prompts .pick { min-height: 34px; padding: 4px 12px; font-size: 13px; }
+    .write-prompt { margin: 10px 0 0; font-size: 15px; color: var(--ink); }
+    .sheet-pic svg { display: block; width: 100%; height: auto; }
+    .sheet-pic .line-in { transform-box: fill-box; transform-origin: left center; animation: line-in 0.45s ease-out; }
+    @keyframes line-in { from { transform: scaleX(0); } to { transform: scaleX(1); } }
+    @media (prefers-reduced-motion: reduce) { .sheet-pic .line-in { animation: none; } }
+    .sheet-pic .pen-tip { transition: transform 0.45s ease-out; }
+    .sheet-count { margin: 8px 0 0; text-align: center; font: 13px var(--font-mono); color: var(--ink-soft); }
+
+    /* step 6: a card table — the pile to go, the card in your hand, the pile you've recalled */
+    .table { display: grid; grid-template-columns: 120px minmax(0, 1fr) 120px; gap: 24px; align-items: center; }
+    .phone .table { grid-template-columns: 70px minmax(0, 1fr) 70px; gap: 10px; }
+    .pile { position: relative; height: 120px; }
+    .pile .stack-card { position: absolute; left: 10px; right: 10px; height: 76px; border-radius: 6px; background: var(--surface); border: 1.2px solid var(--ink-soft); transition: transform 0.5s, opacity 0.5s; }
+    .pile.recalled .stack-card { background: var(--good-soft); border-color: var(--good); }
+    .pile-label { margin: 6px 0 0; text-align: center; font-size: 13px; color: var(--ink-soft); }
+    .pile-label b { display: block; font: 600 20px var(--font-mono); color: var(--ink); }
+    /* The card turns over by narrowing to an edge, swapping sides and widening again (a flat turn works in every browser). */
+    .flip { position: relative; min-height: 230px; transition: transform 0.22s ease-in-out; }
+    .flip.edge { transform: scaleX(0.02); }
+    .face { position: absolute; inset: 0; display: flex; flex-direction: column; justify-content: center; gap: 10px; padding: 22px 26px; text-align: center; border-radius: 10px; border: 1.5px solid var(--hue, var(--ink-soft)); background: var(--surface) repeating-linear-gradient(to bottom, transparent 0, transparent 33px, color-mix(in srgb, var(--line) 70%, transparent) 33px, color-mix(in srgb, var(--line) 70%, transparent) 34px); box-shadow: var(--shadow-card); }
+    .face.back, .flip.turned .face.front { visibility: hidden; }
+    .flip.turned .face.back { visibility: visible; }
+    .face small { font: 600 12px var(--font-mono); letter-spacing: 0.08em; text-transform: uppercase; color: var(--hue-ink, var(--ink-soft)); }
+    .face p { margin: 0; font: 500 20px/1.45 var(--font-display); }
+    .hand-actions { display: flex; justify-content: center; gap: 10px; margin-top: 16px; }
+    .flip.leaving-right { transform: translateX(60%) rotate(6deg) scale(0.6); opacity: 0; }
+    .flip.leaving-left { transform: translateX(-60%) rotate(-6deg) scale(0.6); opacity: 0; }
+    .flip.leaving-right, .flip.leaving-left { transition: transform 0.5s ease-in, opacity 0.5s ease-in; }
+    [data-kind="miss"] { --hue: var(--danger); --hue-soft: var(--danger-soft); --hue-ink: var(--danger-ink); }
+  </style>
+</head>
+<body>
+  <div class="m-page">
+    <h1>Guided steps where the picture is the tool</h1>
+    <p class="m-lede">Third version, three steps for now so you can judge the direction before I do the rest. It starts from today's page, with the same text in the same order, more room between parts and fewer boxes. Each step's picture is now the part you use, and each step works differently. On step 3 you press things on the desk to put them away. On step 4 the sheet fills in as you write. On step 6 you flip cards and sort them into piles. Try them, and switch to <b>Today</b> to compare.</p>
+    <div class="m-controls">
+      <div class="m-seg" role="group" aria-label="Step" id="step-picker"></div>
+      <div class="m-seg" role="group" aria-label="Version">
+        <button type="button" data-version="new" aria-pressed="true">New</button>
+        <button type="button" data-version="today" aria-pressed="false">Today</button>
+      </div>
+      <div class="m-seg" role="group" aria-label="Width">
+        <button type="button" data-width="laptop" aria-pressed="true">Laptop</button>
+        <button type="button" data-width="phone" aria-pressed="false">Phone</button>
+      </div>
+      <div class="m-seg" role="group" aria-label="Colours">
+        <button type="button" data-theme-pick="dark" aria-pressed="true">Dark</button>
+        <button type="button" data-theme-pick="light" aria-pressed="false">Light</button>
+      </div>
+    </div>
+    <div class="m-stage" id="stage"></div>
+    <section class="m-notes" id="notes"></section>
+  </div>
+
+  <script type="module">
+    import { button, el } from "../../src/dom.js";
+    import { METHODS } from "../../src/methods.js";
+    import { bar, label, pen, phone, sheet, shutBook, svg } from "../../src/scene-kit.js";
+    import { renderSession, stopTicking } from "../../src/session-view.js";
+    import { goToStep, startSession } from "../../src/session.js";
+    import { sideCard, withSide } from "../../src/side-layout.js";
+
+    const recall = METHODS.find((m) => m.id === "active-recall");
+    const SUBJECT = "science";
+    const base = startSession(recall, Date.now(), SUBJECT);
+    const steps = base.plan.steps; // the real step text for biology
+
+    // ---------- sample state, shared by the three steps ----------
+    const state = {
+      away: new Set(),
+      recallText: ["Glycolysis happens in the cytoplasm", "Glucose splits into two pyruvate", "Krebs cycle happens in the mitochondria", "The electron transport chain makes most of the ATP", "NADH carries oxygen to the chain ?"].join("\n"),
+      prompt: null,
+      deck: [
+        { kind: "horizon", from: "Partly right", cue: "You wrote “Krebs cycle happens in the mitochondria”. Where exactly?", answer: "In the matrix of the mitochondria" },
+        { kind: "miss", from: "Wrong, and you were sure", cue: "You wrote “NADH carries oxygen to the chain”. What does it carry?", answer: "Electrons, not oxygen" },
+        { kind: "proven", from: "Missed", cue: "What happens to pyruvate before the Krebs cycle?", answer: "It becomes acetyl-CoA" },
+        { kind: "proven", from: "Missed", cue: "Which other molecule carries electrons to the chain?", answer: "FADH₂" },
+      ],
+      done: [],
+      turned: false,
+    };
+    const recallLines = () => state.recallText.split("\n").map((l) => l.trim()).filter(Boolean);
+
+    // ---------- today's parts of a step, kept as they are, with long advice cut to its start ----------
+    function sentences(text, count) {
+      const all = text.match(/[^.!?]+[.!?]+(\s|$)/g) ?? [text];
+      return [all.slice(0, count).join("").trim(), all.slice(count).join("").trim()];
+    }
+    function todaysNotes(step, { cut = 2 } = {}) {
+      const notes = [];
+      if (step.mindset) {
+        const [start, rest] = sentences(step.mindset, cut);
+        notes.push(el("div", { className: "step-note mindset" }, [
+          el("p", { className: "mindset-label", text: "How to think about it" }), el("p", { text: start }),
+          ...(rest ? [el("details", { className: "note-more" }, [el("summary", { text: "Read more" }), el("p", { text: rest })])] : []),
+        ]));
+      }
+      if (step.example) notes.push(el("p", { className: "step-note example", text: `Example: ${step.example}` }));
+      if (step.tip) notes.push(el("p", { className: "step-note tip", text: `Tip: ${step.tip}` }));
+      return notes.length ? [el("div", { className: "notes-group" }, notes)] : [];
+    }
+    const navRow = (index) => el("div", { className: "nav-row" }, [button("Back"), button(index === steps.length - 1 ? "Finish session" : "Next step", { primary: true })]);
+    const progress = (index) => el("p", { className: "progress", text: `Active Recall for Biology · step ${index + 1} of ${steps.length}` });
+
+    // ---------- step 3: the desk ----------
+    // Press the notes, the phone and the laptop to put them out of sight. When the desk is clear the blank page lights up
+    // and a pen appears beside it.
+    function deskPicture() {
+      const items = [
+        { id: "notes", name: "your notes", draw: () => shutBook(0, 0), at: [78, 18], scale: 1.5, to: [8, 18], size: [42, 30] },
+        { id: "phone", name: "your phone", draw: () => phone(0, 0), at: [226, 16], scale: 1.4, to: [282, 18], size: [18, 34] },
+        { id: "laptop", name: "the other tabs", draw: laptop, at: [212, 70], scale: 1, to: [270, 72], size: [40, 28] },
+      ];
+      const picture = el("div", { className: `desk-pic moves${state.away.size === items.length ? " clear" : ""}` });
+      const groups = items.map((item) => {
+        const away = state.away.has(item.id);
+        const [x, y] = away ? item.to : item.at;
+        const g = svg("g", { class: `item${away ? " away" : ""}`, role: "button", tabindex: away ? "-1" : "0", "aria-label": away ? `${item.name}, out of sight` : `Put ${item.name} out of sight` }, [
+          svg("g", { transform: `scale(${item.scale})` }, [item.draw(), svg("rect", { class: "hit", x: -3, y: -3, width: item.size[0] / item.scale + 6, height: item.size[1] / item.scale + 6, rx: 4 })]),
+        ]);
+        g.style.transform = `translate(${x}px, ${y}px)`;
+        const send = () => { if (away) return; state.away.add(item.id); g.style.transform = `translate(${item.to[0]}px, ${item.to[1]}px)`; setTimeout(draw, 700); };
+        g.addEventListener("click", send);
+        g.addEventListener("keydown", (event) => { if (event.key === "Enter" || event.key === " ") { event.preventDefault(); send(); } });
+        return g;
+      });
+      picture.append(svg("svg", { viewBox: "0 0 320 130", class: "scene", role: "group", "aria-label": "Your desk. Press each thing to put it out of sight." }, [
+        svg("rect", { class: "zone", x: 2, y: 6, width: 56, height: 118, rx: 8 }), svg("rect", { class: "zone", x: 262, y: 6, width: 56, height: 118, rx: 8 }),
+        label("Out of sight", 30, 118, { size: "small" }), label("Out of sight", 290, 118, { size: "small" }),
+        svg("rect", { class: "desk", x: 64, y: 6, width: 192, height: 118, rx: 8 }),
+        svg("g", { class: "blank-wrap" }, [svg("rect", { class: "sheet blank", x: 124, y: 22, width: 72, height: 92, rx: 2 })]),
+        label("Blank page", 160, 70),
+        svg("g", { class: "pen-in" }, [pen(204, 104, 216, 62)]),
+        ...groups,
+      ]));
+      const left = items.length - state.away.size;
+      picture.append(el("p", { className: "caption", text: left ? `Press each thing on the desk to put it away. ${left} left.` : "Only the blank page is left." }));
+      return picture;
+    }
+    function laptop() {
+      return svg("g", {}, [
+        svg("rect", { class: "device", x: 0, y: 0, width: 40, height: 24, rx: 2 }),
+        svg("rect", { class: "bar ink", x: 4, y: 4, width: 9, height: 3, rx: 1.5 }), svg("rect", { class: "bar ink", x: 15, y: 4, width: 9, height: 3, rx: 1.5 }), svg("rect", { class: "bar ink", x: 26, y: 4, width: 9, height: 3, rx: 1.5 }),
+        svg("path", { class: "device", d: "M-4 26 H44 L41 30 H-1 Z" }),
+      ]);
+    }
+    function stepClose(index) {
+      const step = steps[index];
+      return [progress(index), el("h2", { text: step.title }), el("div", { className: "stage-centre" }, [deskPicture()]), el("p", { className: "instruction", text: step.instruction }), ...todaysNotes(step, { cut: 1 }), navRow(index)];
+    }
+
+    // ---------- step 4: the sheet ----------
+    // Each line you write appears on the drawn sheet as a line of ink; a line ending in "?" is drawn as a dashed gap,
+    // so your guesses stand out. The pen sits at the next empty line.
+    function sheetPicture(fresh = -1) {
+      const written = recallLines();
+      const W = 200, top = 26, gap = 15, maxRows = 14;
+      const parts = [svg("rect", { class: "sheet", x: 8, y: 8, width: W - 16, height: 254, rx: 3 }), bar(20, 16, 70, "head")];
+      written.slice(0, maxRows).forEach((text, i) => {
+        const y = top + 8 + i * gap;
+        const width = Math.max(30, Math.min(W - 44, text.length * 3.6));
+        const guess = /\?\s*$/.test(text);
+        const node = guess ? svg("line", { class: "gap-line", x1: 20, y1: y + 2, x2: 20 + width, y2: y + 2 }) : bar(20, y, width, i === 0 ? "key" : "ink");
+        if (i === fresh) node.classList.add("line-in");
+        parts.push(node);
+      });
+      const nextRow = Math.min(written.length, maxRows);
+      const tip = svg("g", { class: "pen-tip" }, [pen(0, 0, 18, -26)]);
+      tip.style.transform = `translate(${24 + 10}px, ${top + 8 + nextRow * gap + 2}px)`;
+      parts.push(tip);
+      if (written.length > maxRows) parts.push(label(`+${written.length - maxRows} more`, 100, 250, { size: "small" }));
+      const guesses = written.filter((t) => /\?\s*$/.test(t)).length;
+      return el("div", { className: "sheet-pic moves" }, [
+        svg("svg", { viewBox: `0 0 ${W} 270`, class: "scene", role: "img", "aria-label": `Your page: ${written.length} lines, ${guesses} marked as guesses` }, parts),
+        el("p", { className: "sheet-count", text: `${written.length} lines · ${guesses} ${guesses === 1 ? "guess" : "guesses"}` }),
+      ]);
+    }
+    function stepRecall(index) {
+      const step = steps[index];
+      const box = el("textarea", { attrs: { "aria-label": "What you remember, one idea per line", placeholder: "One idea per line. Add a ? to anything you're guessing.", spellcheck: "false" } });
+      box.value = state.recallText;
+      const holder = el("div", {}, [sheetPicture()]);
+      box.addEventListener("input", () => {
+        const before = recallLines().length;
+        state.recallText = box.value;
+        const after = recallLines().length;
+        holder.replaceChildren(sheetPicture(after > before ? after - 1 : -1));
+      });
+      const PROMPTS = { "The heading?": "Think of the heading it sat under, then what came beneath it.", "Before or after?": "Pick a line you wrote. What led to it, and what did it lead to?", "An example?": "Think of an example from class or the reading.", "A test question?": "Write a question a test could ask about this, then answer it." };
+      const chips = Object.keys(PROMPTS).map((q) => { const b = el("button", { className: "pick", text: q, attrs: { type: "button", "aria-pressed": String(state.prompt === q) } }); b.addEventListener("click", () => { state.prompt = state.prompt === q ? null : q; draw(); }); return b; });
+      return [
+        progress(index), el("h2", { text: step.title }),
+        el("p", { className: "instruction", text: step.instruction }),
+        el("div", { className: "write-pair" }, [
+          el("div", {}, [box, el("div", { className: "write-prompts" }, [el("span", { text: "Stuck? Try" }), ...chips]), ...(state.prompt ? [el("p", { className: "write-prompt", text: PROMPTS[state.prompt] })] : [])]),
+          holder,
+        ]),
+        ...todaysNotes(step),
+        navRow(index),
+      ];
+    }
+
+    // ---------- step 6: the card table ----------
+    // The pile on the left is what's left to re-test; the card in the middle flips when you show the answer; Got it sends
+    // it to the pile on the right, Not yet tucks it under the pile on the left.
+    function pileNode(count, done) {
+      const shown = Math.min(count, 4);
+      return el("div", {}, [
+        el("div", { className: `pile${done ? " recalled" : ""}` }, Array.from({ length: shown }, (_, i) => el("div", { className: "stack-card", attrs: { style: `top:${30 - i * 7}px; transform: rotate(${(i % 2 ? 1 : -1) * (2 + i)}deg)` } }))),
+        el("p", { className: "pile-label" }, [el("b", { text: String(count) }), done ? "recalled" : "to go"]),
+      ]);
+    }
+    function cardTable() {
+      const card = state.deck[0];
+      if (!card) {
+        return el("div", { className: "table" }, [pileNode(0, false), el("div", { className: "hand" }, [el("div", { className: "flip" }, [el("div", { className: "face", attrs: { "data-kind": "done" } }, [el("small", { text: "All done" }), el("p", { text: "Every miss came back." })])])]), pileNode(state.done.length, true)]);
+      }
+      const flip = el("div", { className: `flip moves${state.turned ? " turned" : ""}` }, [
+        el("div", { className: "face front", attrs: { "data-kind": card.kind } }, [el("small", { text: card.from }), el("p", { text: card.cue })]),
+        el("div", { className: "face back", attrs: { "data-kind": card.kind } }, [el("small", { text: "From your notes" }), el("p", { text: card.answer })]),
+      ]);
+      const leave = (got) => () => {
+        flip.classList.add(got ? "leaving-right" : "leaving-left");
+        setTimeout(() => { state.deck.shift(); if (got) state.done.push(card); else state.deck.push(card); state.turned = false; draw(); }, 480);
+      };
+      const sortButtons = () => [button("Got it", { primary: true, onClick: leave(true) }), button("Not yet", { onClick: leave(false) })];
+      const actions = el("div", { className: "hand-actions" });
+      // Turning the card changes only the card and its buttons, so the turn can be seen.
+      actions.replaceChildren(...(state.turned ? sortButtons() : [button("Show the answer", { primary: true, onClick: () => {
+        state.turned = true;
+        flip.classList.add("edge");
+        setTimeout(() => { flip.classList.add("turned"); flip.classList.remove("edge"); actions.replaceChildren(...sortButtons()); }, 220);
+      } })]));
+      return el("div", { className: "table" }, [pileNode(state.deck.length - 1, false), el("div", { className: "hand" }, [flip, actions]), pileNode(state.done.length, true)]);
+    }
+    function stepRetest(index) {
+      const step = steps[index];
+      return [progress(index), el("h2", { text: step.title }), el("p", { className: "instruction", text: "Notes closed. Say or write each answer before you turn the card over." }), cardTable(), ...todaysNotes(step, { cut: 1 }), navRow(index)];
+    }
+
+    // ---------- the screen ----------
+    const STEPS = { 2: stepClose, 3: stepRecall, 5: stepRetest };
+    const timerParts = (step) => [el("p", { className: "clock", text: `${step.minutes}:00`, attrs: { role: "timer" } }), el("p", { className: "clock-status", text: "Timer paused. Press start when you begin this step." }), button("Start timer", { primary: true })];
+    function stepsCard(current) {
+      const rows = steps.map((step, i) => el("li", {}, [el("button", { className: `step-row${i === current ? " current" : ""}`, attrs: { type: "button" } }, [
+        el("span", { className: "step-row-title", text: `${i + 1}. ${step.title}` }),
+        el("span", { className: "step-row-meta", text: [step.minutes > 0 ? `${step.minutes} min` : "no timer", i === current ? "You are here" : i < current ? "Done" : ""].filter(Boolean).join(" · ") }),
+      ])]));
+      return sideCard("coach", "Steps", [el("ol", { className: "step-list" }, rows)], "side-steps");
+    }
+    function renderNew(index) {
+      const step = steps[index];
+      const phoneWidth = width === "phone";
+      const main = el("div", { className: "roomy" }, [...STEPS[index](index)]);
+      if (phoneWidth) {
+        if (step.minutes > 0) main.insertBefore(el("div", { className: "timer-block" }, timerParts(step)), main.children[2]);
+        return el("section", { className: "session" }, [main]);
+      }
+      return el("section", { className: "session" }, [withSide([main], { label: "Active Recall session", keep: [...(step.minutes > 0 ? [sideCard("coach", "Timer", timerParts(step), "side-timer")] : []), stepsCard(index)] })]);
+    }
+    function renderToday(index) {
+      const node = renderSession({ method: recall, subject: SUBJECT, subjectLabel: "Biology", session: goToStep(base, index, Date.now()), onUpdate() {}, onNext() {}, onFinishEarly() {}, onLeave() {}, onReadMore() {}, wide: width === "laptop" });
+      stopTicking();
+      return node;
+    }
+
+    const NOTES = {
+      2: ["Laid out around the picture: it sits in the middle at about half the column's width, with today's instruction and advice under it.", "The picture is the checklist. Press the notes, the phone and the laptop and each slides off to “Out of sight”. When the desk is clear, the blank page lights up and a pen appears.", "Works with the keyboard too (Tab to each thing, Enter to put it away). With reduced motion on, things move without sliding."],
+      3: ["Laid out side by side: you write on the left, and the drawn sheet on the right fills a line of ink for each line you write. Lines ending in “?” are drawn as dashed gaps, so you can see your guesses at a glance.", "Today's “How to think about it” shows two sentences, with the rest under Read more. Four small “Stuck? Try” prompts sit under the box."],
+      5: ["Laid out as a card table: the pile you have to go on the left, the card in your hand in the middle, the pile you've recalled on the right.", "Show the answer turns the card over. Got it sends it to the right pile; Not yet tucks it under the left one, so it comes round again."],
+    };
+    const GENERAL = ["Kept from today: the same step text in the same order, the progress line and title, Back and Next, and the timer and steps on the right (or at the top on a phone).", "More room: about twice the space between parts, lines kept to a comfortable length, and no box around the picture."];
+
+    const PICKS = [[2, "3 Close it"], [3, "4 Recall"], [5, "6 Re-test"]];
+    let shown = 2, version = "new", width = "laptop";
+    function draw() {
+      const stage = document.getElementById("stage");
+      const top = window.scrollY;
+      stage.classList.toggle("phone", width === "phone");
+      stage.replaceChildren(el("div", { className: `app${width === "laptop" ? " with-side" : ""}` }, [version === "today" ? renderToday(shown) : renderNew(shown)]));
+      document.getElementById("notes").replaceChildren(el("h2", { text: version === "today" ? "This is the app as it is now" : "This step" }), el("ul", {}, [...(version === "today" ? [] : NOTES[shown]), ...GENERAL].map((text) => el("li", { text }))));
+      window.scrollTo(0, top);
+    }
+    document.getElementById("step-picker").replaceChildren(...PICKS.map(([id, text]) => el("button", { text, attrs: { type: "button", "data-step": String(id), "aria-pressed": String(id === shown) } })));
+    const pressOnly = (group, b) => document.querySelectorAll(group).forEach((x) => x.setAttribute("aria-pressed", String(x === b)));
+    document.querySelector(".m-controls").addEventListener("click", (event) => {
+      const b = event.target.closest("button");
+      if (!b) return;
+      if (b.dataset.step) { shown = Number(b.dataset.step); pressOnly("[data-step]", b); }
+      if (b.dataset.version) { version = b.dataset.version; pressOnly("[data-version]", b); }
+      if (b.dataset.width) { width = b.dataset.width; pressOnly("[data-width]", b); }
+      if (b.dataset.themePick) { if (b.dataset.themePick === "light") document.documentElement.dataset.theme = "light"; else delete document.documentElement.dataset.theme; pressOnly("[data-theme-pick]", b); }
+      draw();
+    });
+    draw();
+  </script>
+</body>
+</html>

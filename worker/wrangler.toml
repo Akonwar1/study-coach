@@ -1,0 +1,19 @@
+# Settings for the practice server (practice-server.js) on Cloudflare Workers.
+# Run it on this computer: npm run practice-server   (reads GEMINI_API_KEY from ~/.config/study-coach/practice.env)
+# Put it online:           npm run practice-deploy   (the key is already a Cloudflare secret; see docs/development.md)
+# The key is never written here: once deployed it is a Cloudflare secret.
+name = "study-coach-practice"
+main = "practice-server.js"
+compatibility_date = "2026-11-01"
+# Deployed with `npm run practice-deploy` to https://study-coach-practice.akonw.workers.dev (2026-11-29), the address
+# in src/practice-client.js. One public address only: no extra address per version ("preview URLs").
+workers_dev = true
+preview_urls = false
+
+[vars]
+# Which Gemini model writes the questions, and the one tried when it is busy or down. Both must be ones the free
+# tier covers and Google offers to new keys (older models answer "no longer available to new users").
+GEMINI_MODEL = "gemini-3.8-flash"
+GEMINI_FALLBACK_MODEL = "gemini-3.5-flash-lite"
+# Pages allowed to use the server, besides copies running on this computer.
+ALLOWED_ORIGINS = "https://akonwar1.github.io"

@@ -1,0 +1,178 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>Study Coach rules review</title>
+  <link rel="stylesheet" href="styles.css">
+  <style>
+    main { max-width: 760px; margin: 0 auto; padding: 24px 16px 64px; }
+    .review-note { color: var(--ink-soft); max-width: 62ch; }
+    .rule-card { margin: 0 0 16px; padding: 16px 18px; background: var(--surface); border: 1px solid var(--line); border-top: 4px solid var(--hue); border-radius: 12px; box-shadow: var(--shadow-card); }
+    .rule-card h2 { margin: 0 0 8px; font-size: 18px; }
+    .rule-card .reason { margin: 0 0 6px; }
+    .rule-card .shown { margin: 0 0 12px; color: var(--ink-soft); font-size: 14px; }
+    .change { margin: 10px 0 0; padding-top: 10px; border-top: 1px dashed var(--line); }
+    .change h3 { margin: 0 0 6px; font-family: var(--font-mono); font-size: 12px; font-weight: 600; letter-spacing: 0.06em; text-transform: uppercase; color: var(--hue-ink); }
+    .versions { display: grid; grid-template-columns: 1fr 1fr; gap: 10px; }
+    .version { margin: 0; padding: 8px 10px; border-radius: 8px; font-size: 14px; white-space: pre-wrap; background: var(--hue-soft); }
+    .version.before { background: var(--graphite-soft); }
+    .version span { display: block; margin-bottom: 4px; font-family: var(--font-mono); font-size: 11px; font-weight: 600; letter-spacing: 0.08em; text-transform: uppercase; color: var(--ink-soft); }
+    .coverage { margin: 0 0 20px; padding: 12px 16px; background: var(--surface-2); border: 1px solid var(--line); border-radius: 12px; }
+    .coverage h2 { margin: 0 0 6px; font-size: 16px; }
+    .coverage p { margin: 4px 0; font-size: 14px; }
+    .verdicts { display: flex; flex-wrap: wrap; align-items: center; gap: 8px; margin-top: 14px; padding-top: 12px; border-top: 1px dashed var(--line); }
+    .verdicts .pick { min-width: 84px; }
+    .verdicts .pick[aria-pressed="true"] { box-shadow: none; }
+    .verdicts [data-verdict="keep"][aria-pressed="true"] { color: var(--good-ink); background: var(--good-soft); border-color: var(--good); }
+    .verdicts [data-verdict="rewrite"][aria-pressed="true"] { color: var(--manila-ink); background: var(--manila-soft); border-color: var(--manila); }
+    .verdicts [data-verdict="cut"][aria-pressed="true"] { color: var(--graphite-ink); background: var(--graphite-soft); border-color: var(--graphite); }
+    .verdict-note { flex: 1 1 200px; min-height: 44px; padding: 6px 12px; font: inherit; font-size: 14px; color: var(--ink); background: var(--surface); border: 1px solid var(--line); border-radius: 999px; }
+    .rule-card[data-verdict="keep"] { border-color: var(--good); }
+    .rule-card[data-verdict="rewrite"] { border-color: var(--manila); }
+    .rule-card[data-verdict="cut"] { border-color: var(--graphite); }
+    .review { margin: 24px 0 0; padding: 16px 18px; background: var(--surface-2); border: 1px solid var(--line); border-radius: 12px; }
+    .review h2 { margin: 0 0 6px; font-size: 16px; }
+    #review-summary { width: 100%; min-height: 160px; padding: 10px 12px; font: 13px/1.5 var(--font-mono); color: var(--ink); background: var(--surface); border: 1px solid var(--line); border-radius: 8px; resize: vertical; }
+    .review-actions { display: flex; flex-wrap: wrap; gap: 8px; margin-top: 10px; }
+    @media (max-width: 560px) { .versions { grid-template-columns: 1fr; } }
+  </style>
+</head>
+<body>
+  <main>
+    <h1>Rules review</h1>
+    <p class="review-note">A reading aid for the tailoring rules, not part of the app. Pick a method to see every rule: when it applies, why, and exactly what it changes in the standard steps.</p>
+    <label for="method">Method</label>
+    <select id="method"></select>
+    <div id="rules"></div>
+  </main>
+  <script type="module">
+    import { button, el } from "./src/dom.js";
+    import { METHODS } from "./src/methods.js";
+    import { describeRules, ruleCoverage, ruleLabel, summarizeReview } from "./src/plan-review.js";
+    import { ALL_QUESTIONS } from "./src/questions.js";
+
+    const FIELD_LABEL = { title: "Title", instruction: "Instruction", mindset: "How to think about it", example: "Example", tip: "Tip", minutes: "Timer" };
+    const select = document.getElementById("method");
+    const target = document.getElementById("rules");
+    const labelOf = (question, id) => ALL_QUESTIONS.find((q) => q.id === question).options.find((o) => o.id === id).label;
+    const show = (field, value) => (field === "minutes" ? (value > 0 ? `${value} min` : "no timer") : value ?? "(none)");
+
+    function version(kind, text) {
+      return el("p", { className: `version ${kind}` }, [el("span", { text: kind === "before" ? "Before" : "After" }), text]);
+    }
+
+    function renderCoverage(method) {
+      const rows = ruleCoverage(method).map(({ question, covered, missing }) => {
+        const names = (ids) => (ids.length ? ids.map((id) => labelOf(question, id)).join("; ") : "none");
+        return el("p", {}, [el("strong", { text: `${ALL_QUESTIONS.find((q) => q.id === question).prompt} ` }), `Has a rule: ${names(covered)}. No rule yet: ${names(missing)}.`]);
+      });
+      return el("section", { className: "coverage" }, [el("h2", { text: "What has a rule" }), ...rows]);
+    }
+
+    // The reviewer's verdicts, kept in this browser per method so a reading can be picked up later.
+    const reviewKey = (method) => `studyCoach.rulesReview.${method.id}`;
+    function loadReview(method) {
+      try { return JSON.parse(localStorage.getItem(reviewKey(method))) ?? {}; } catch { return {}; }
+    }
+    function saveReview(method, review) {
+      try { localStorage.setItem(reviewKey(method), JSON.stringify(review)); } catch { /* the summary below still works without saving */ }
+    }
+
+    function renderVerdicts(card, label, review, changed) {
+      const entry = () => review[label] ?? {};
+      const buttons = ["keep", "rewrite", "cut"].map((verdict) => {
+        const pick = el("button", { className: "pick", text: verdict[0].toUpperCase() + verdict.slice(1), attrs: { type: "button", "data-verdict": verdict } });
+        pick.addEventListener("click", () => {
+          if (entry().verdict === verdict) delete review[label];
+          else review[label] = { verdict, note: entry().note ?? "" };
+          sync();
+          changed();
+        });
+        return pick;
+      });
+      const note = el("input", { className: "verdict-note", attrs: { type: "text", placeholder: "A note for Claude (optional)", "aria-label": `Note on: ${label}` } });
+      note.value = entry().note ?? "";
+      note.addEventListener("input", () => {
+        review[label] = { verdict: entry().verdict, note: note.value };
+        if (!entry().verdict) delete review[label];
+        changed();
+      });
+      function sync() {
+        const verdict = entry().verdict;
+        buttons.forEach((pick) => pick.setAttribute("aria-pressed", String(pick.getAttribute("data-verdict") === verdict)));
+        if (verdict) card.setAttribute("data-verdict", verdict); else card.removeAttribute("data-verdict");
+        note.value = entry().note ?? "";
+      }
+      sync();
+      return Object.assign(el("div", { className: "verdicts" }, [...buttons, note]), { sync });
+    }
+
+    function renderRule(rule) {
+      const kind = rule.when[0].question;
+      const changes = rule.changes.map((change) => el("div", { className: "change" }, [
+        el("h3", { text: `${change.step} · ${FIELD_LABEL[change.field]}` }),
+        el("div", { className: "versions" }, [version("before", show(change.field, change.before)), version("after", show(change.field, change.after))]),
+      ]));
+      const added = rule.added.map((step) => el("div", { className: "change" }, [
+        el("h3", { text: `New step: ${step.title} · ${step.minutes > 0 ? `${step.minutes} min` : "no timer"}` }),
+        el("p", { className: "version after", text: [step.instruction, step.mindset].filter(Boolean).join("\n\n") }),
+      ]));
+      const dropped = rule.dropped.map((step) => el("div", { className: "change" }, [el("h3", { text: `Step removed: ${step.title}` })]));
+      return el("article", { className: "rule-card", attrs: { "data-kind": kind } }, [
+        el("h2", { text: ruleLabel(rule) }),
+        el("p", { className: "reason", text: rule.because }),
+        el("p", { className: "shown", text: `Shown on the card: “${rule.summary}”` }),
+        ...changes, ...added, ...dropped,
+      ]);
+    }
+
+    function renderReview(method, rules, review, controls) {
+      const summary = el("textarea", { attrs: { id: "review-summary", readonly: "", "aria-label": "Your review, to copy" } });
+      const refresh = () => {
+        summary.value = summarizeReview(method.name, rules, review);
+        saveReview(method, review);
+      };
+      const copy = button("Copy review", { onClick: async () => {
+        summary.select();
+        try { await navigator.clipboard.writeText(summary.value); copy.textContent = "Copied"; } catch { copy.textContent = "Press Cmd+C to copy"; }
+        setTimeout(() => { copy.textContent = "Copy review"; }, 2000);
+      } });
+      const clear = button("Clear my review", { onClick: () => {
+        for (const label of Object.keys(review)) delete review[label];
+        controls.forEach((control) => control.sync());
+        refresh();
+      } });
+      refresh();
+      return { node: el("section", { className: "review" }, [el("h2", { text: "Your review" }), el("p", { className: "review-note", text: "Press Keep, Rewrite or Cut on each rule, add a note if you like, then copy this and paste it to Claude." }), summary, el("div", { className: "review-actions" }, [copy, clear])]), refresh };
+    }
+
+    function render() {
+      const method = METHODS.find((m) => m.id === select.value);
+      const rules = describeRules(method);
+      if (rules.length === 0) {
+        target.replaceChildren(el("p", { className: "review-note", text: `${method.name} has no tailoring rules yet, so it always runs its standard steps.` }));
+        return;
+      }
+      const review = loadReview(method);
+      const controls = [];
+      let refreshReview = () => {};
+      const cards = rules.map((rule) => {
+        const card = renderRule(rule);
+        const verdicts = renderVerdicts(card, ruleLabel(rule), review, () => refreshReview());
+        controls.push(verdicts);
+        card.append(verdicts);
+        return card;
+      });
+      const reviewSection = renderReview(method, rules, review, controls);
+      refreshReview = reviewSection.refresh;
+      target.replaceChildren(renderCoverage(method), ...cards, reviewSection.node);
+    }
+
+    for (const method of METHODS) select.append(el("option", { text: `${method.name}${method.adapt.length > 0 ? "" : " (no rules yet)"}`, attrs: { value: method.id } }));
+    select.value = METHODS.find((m) => m.adapt.length > 0)?.id ?? METHODS[0].id;
+    select.addEventListener("change", render);
+    render();
+  </script>
+</body>
+</html>

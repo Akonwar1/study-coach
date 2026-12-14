@@ -7,7 +7,9 @@
 // a trail in place of the tab's heading, a coloured header with a filling ring, its numbers, whether it is rising
 // lately and a line of % right week by week; strongest and needs work; "Work on next" with Practise this topic, which
 // fills in the Practise form; then the same breakdown as the main page. The student asked that it give "a full
-// understanding" of what it shows, so every part says what it counts.
+// understanding" of what it shows, so every part says what it counts. On a window WIDE_QUERY or wider (step 4a,
+// 2026-12-02) the topic page's ideas are filed under their categories as quiet cards beside Work on next, with How you
+// answer as bars across the page; see wideReport.
 // Numbers come from src/practice-stats.js; this file only draws them. Asked for by the student (2026-11-15): stats on
 // "proficiency and ability during practice in quantifiable and real data ... easy, reliable, and intuitive".
 // Sample answers (src/sample-practice.js) are a testing tool for the student only (2026-11-19): a Testing tools box at
@@ -20,6 +22,7 @@ import { categoryKeyOf, filterOptions, IDEA_SORTS, practiceStats, progressOverTi
 import { CATEGORY_NAME_LIMIT, moveIdea, renameBroadTopic, renameCategory, renameTopic, topicCategories, whenLabel } from "./question-bank.js";
 import { playEntrance } from "./motion.js";
 import { addSampleData, countSampleAnswers, removeSampleData } from "./sample-practice.js";
+import { isWide, WIDE_QUERY, withSide } from "./side-layout.js";
 
 /**
  * Whether the student's testing tools show: only with ?dev in the address, and only when the app is opened on this
@@ -34,7 +37,7 @@ const TIME_RANGES = [{ days: 7, label: "Last 7 days" }, { days: 30, label: "Last
 // `page` is the topic whose own page is open (its key), "" for the main page; the other filters belong to the main page.
 // `level` is a question level (2c-1+++), so the numbers can be narrowed to the questions at one level.
 // `ideaView` is which columns the ideas table shows: "summary", or "levels" for right out of answered at each level.
-export const DEFAULT_STATS_FILTERS = { course: "", subject: "", topic: "", category: "", level: "", days: null, sort: "lowest", ideaView: "summary", page: "" };
+export const DEFAULT_STATS_FILTERS = { course: "", subject: "", topic: "", category: "", level: "", days: null, sort: "lowest", ideaView: "summary", layout: "cards", page: "" };
 // Ideas shown before "Show all", so a long history does not make the page endless.
 const IDEAS_SHOWN = 25;
 const MARKS = { right: "✓", close: "~", missed: "✗" };
@@ -47,6 +50,7 @@ export function cleanStatsFilters(saved) {
   for (const key of ["course", "subject", "topic", "category", "page"]) if (typeof saved[key] === "string") filters[key] = saved[key];
   if (isQuestionLevel(saved.level)) filters.level = saved.level;
   if (saved.ideaView === "levels") filters.ideaView = "levels";
+  if (saved.layout === "table") filters.layout = "table";
   if (saved.days === 7 || saved.days === 30) filters.days = saved.days;
   if (IDEA_SORTS.some((sort) => sort.id === saved.sort)) filters.sort = saved.sort;
   return filters;
@@ -122,6 +126,10 @@ export function createStatsView({ getBank, filters, onChange, onBankChange, onTo
   let moveError = "";
   let categoryMessage = "";
   let focusAfterDraw = null;
+  // On a wide topic page, the idea cards left open ("category key|idea"), kept across redraws.
+  const openCards = new Set();
+  // A topic page redraws in place when the window crosses the width where its side column appears.
+  window.matchMedia(WIDE_QUERY).addEventListener("change", () => { if (filters.page && element.isConnected) draw(); });
   // Renaming the topic on its page (no AI request): whether the box is open, its error, and what the last rename did.
   let renamingTopic = false;
   let topicRenameError = "";
@@ -849,6 +857,166 @@ export function createStatsView({ getBank, filters, onChange, onBankChange, onTo
     ]);
   }
 
+  // ---------- the topic page on a wide window (visual refresh 4a, step 1, 2026-12-02) ----------
+  // Round three's "quiet cards" in docs/mockups/practice-topic-3.html, which the student chose: the ideas filed under
+  // their categories as small cards (name, % and a bar) beside Work on next, which stays in view; then How you answer
+  // across the full width as bars. Below WIDE_QUERY the page keeps its one-column layout.
+
+  // Each category's colour, taken in turn. Green, amber and coral are left out: they already mean how well it is going.
+  const CATEGORY_KINDS = ["material", "subject", "struggle", "proven"];
+
+  /** Whether `area` (from strongestAndWeakest, whose name may add " · subtopic") names `name` on `topic`. */
+  const sameArea = (area, name, topic) => Boolean(area) && (area.name === name || area.name === `${name} · ${topic}`);
+
+  /** A Strongest or Needs work flag for `name`, or nothing. */
+  function areaFlag(pick, kind, name, topic) {
+    if (!pick || pick.even || pick.kind !== kind) return [];
+    if (sameArea(pick.best, name, topic)) return [el("span", { className: "pstats-flag", text: "Strongest", attrs: { "data-band": "good" } })];
+    if (sameArea(pick.worst, name, topic)) return [el("span", { className: "pstats-flag", text: "Needs work", attrs: { "data-band": "low" } })];
+    return [];
+  }
+
+  /** The mean of the ideas' own % right: the student asked for "the average % of all ideas in that category". */
+  function ideasAverage(ideas) {
+    const scored = ideas.filter((idea) => idea.percentRight !== null);
+    return scored.length === 0 ? null : Math.round(scored.reduce((sum, idea) => sum + idea.percentRight, 0) / scored.length);
+  }
+
+  /** A category's line from 0 to 100% with one dot at its ideas' average, and a mark at 70% (Work on next's line). */
+  function categoryLine(category) {
+    const average = ideasAverage(category.ideas);
+    if (average === null) return [];
+    const at = (percent) => `left: ${percent}%`;
+    const ideas = category.ideas.length;
+    return [el("div", {
+      className: "pstats-cat-line",
+      attrs: { role: "img", "aria-label": `Average of its ${ideas} ${ideas === 1 ? "idea" : "ideas"}: ${average}% right, on a line from 0 to 100%` },
+    }, [
+      el("div", { className: "pstats-cat-track" }, [
+        el("span", { className: "pstats-cat-mark", attrs: { style: at(70) } }),
+        el("span", { className: "pstats-cat-dot", attrs: { style: at(average), "data-band": bandOf(average) } }),
+        // Near either end the label leans inward, so it never runs off the line.
+        el("span", { className: "pstats-cat-dot-label", text: `${average}% average`, attrs: { style: at(average), "data-edge": average < 12 ? "start" : average > 88 ? "end" : "" } }),
+      ]),
+      el("div", { className: "pstats-cat-ticks", attrs: { "aria-hidden": "true" } }, [
+        el("span", { text: "0%" }), el("span", { text: "70%", attrs: { style: at(70) } }), el("span", { text: "100%" }),
+      ]),
+    ])];
+  }
+
+  /** One idea as a quiet card: its name, % and a bar; pressed, it opens to its answers, Move to and Close. */
+  function quietCard(category, idea, others, index, pick) {
+    const key = `${category.key}|${idea.concept}`;
+    const close = button("Close", { onClick: () => { card.open = false; } });
+    const card = el("details", { className: "pstats-qcard", attrs: { "data-band": bandOf(idea.percentRight) } }, [
+      el("summary", {}, [
+        el("span", { className: "pstats-qcard-top" }, [
+          el("span", { className: "pstats-qcard-name", text: idea.concept }),
+          ...areaFlag(pick, "idea", idea.concept, category.topic),
+          el("span", { className: "pstats-qcard-percent", text: percentText(idea.percentRight) }),
+        ]),
+        el("span", { className: "pstats-qcard-bar" }, [el("i", { attrs: { style: `width: ${idea.percentRight ?? 0}%` } })]),
+      ]),
+      el("dl", { className: "pstats-qcard-more" }, [
+        el("dt", { text: "Right" }), el("dd", { text: `${idea.right} of ${idea.answered}` }),
+        el("dt", { text: "Latest" }), el("dd", {}, [latestMarks(idea)]),
+        el("dt", { text: "Last practised" }), el("dd", { text: whenLabel(idea.lastAt) }),
+      ]),
+      el("div", { className: "pstats-qcard-tools" }, [moveMenu(category, idea, others, index), close]),
+    ]);
+    card.open = openCards.has(key);
+    card.addEventListener("toggle", () => (card.open ? openCards.add(key) : openCards.delete(key)));
+    return el("li", {}, [card]);
+  }
+
+  /** One category: a heading on a coloured rule with its facts, its line, then its ideas as cards, weakest first. */
+  function categoryBlock(category, index, pick) {
+    const others = topicCategories(getBank(), aboutOf(category)).filter((name) => !category.grouped || name.toLowerCase() !== category.name.toLowerCase());
+    const ideas = [...category.ideas].sort((a, b) => (a.percentRight ?? -1) - (b.percentRight ?? -1) || b.answered - a.answered || a.concept.localeCompare(b.concept));
+    const moving = movingNew?.key === category.key ? movingNew.idea : null;
+    const count = (n, word) => `${n} ${n === 1 ? word : `${word}s`}`;
+    return el("section", { className: `pstats-cat${category.grouped ? "" : " ungrouped"}`, attrs: { "data-kind": CATEGORY_KINDS[index % CATEGORY_KINDS.length] } }, [
+      el("div", { className: "pstats-cat-head" }, [
+        el("h4", { text: category.name }),
+        el("span", { className: "pstats-cat-facts", text: `${count(category.ideas.length, "idea")} · ${count(category.answered, "answer")} · ${category.toReview} to review` }),
+        ...areaFlag(pick, "category", category.name, category.topic),
+        ...(category.grouped && renaming !== category.key ? [button("Rename", { onClick: () => { renaming = category.key; renameError = ""; draw(); } })] : []),
+      ]),
+      ...(category.grouped && renaming === category.key
+        ? [nameForm("pstats-rename", `pstats-rename-wide-${index}`, "New name for this category", category.name, renameError, "Save",
+          (typed) => saveRename(category, typed), () => { renaming = null; renameError = ""; draw(); })]
+        : []),
+      ...categoryLine(category),
+      el("ul", { className: "pstats-qgrid" }, ideas.map((idea, ideaIndex) => quietCard(category, idea, others, `w${index}-${ideaIndex}`, pick))),
+      ...(moving ? [nameForm("pstats-move-new", `pstats-new-wide-${index}`, `New category for “${moving}”`, "", moveError, "Move",
+        (typed) => saveMove(category, moving, typed), () => { movingNew = null; moveError = ""; draw(); })] : []),
+      ...(category.grouped ? [] : [el("p", { className: "pstats-group-note", text: `These ideas on ${category.topic || "this topic"} came before categories. They get one the next time you practise this topic, sorted inside the same AI request as the questions.` })]),
+    ]);
+  }
+
+  /** A heading for one of the wide page's bands, with what it shows and anything that sits on its right. */
+  const bandHead = (title, note, extra = []) => el("div", { className: "pstats-band-head" }, [
+    el("div", {}, [el("h3", { text: title }), el("p", { className: "pstats-section-note", text: note })]),
+    ...extra,
+  ]);
+
+  /** Your ideas, filed by category: as cards, or as today's category list and ideas table (the Cards / Table switch). */
+  function filedSection(numbers) {
+    const pick = strongestAndWeakest(numbers);
+    const what = pick?.kind === "category" ? "categories" : "ideas";
+    const layoutButtons = [["cards", "Cards"], ["table", "Table"]].map(([id, label]) => {
+      const node = button(label, { onClick: () => {
+        filters.layout = id;
+        onChange();
+        draw();
+        element.querySelector(".pstats-filed-layout [aria-pressed='true']")?.focus();
+      } });
+      node.setAttribute("aria-pressed", String(filters.layout === id));
+      return node;
+    });
+    const asTable = filters.layout === "table";
+    const flags = pick && !pick.even ? ` Strongest and Needs work mark your best and weakest ${what} by % right, counting only ${what} answered at least twice.` : "";
+    return el("section", { className: "pstats-filed" }, [
+      bandHead("Your ideas, by category", asTable
+        ? "The same ideas as a list of categories and a table you can search and sort."
+        : `Weakest category first, weakest idea first. The dot on each line is the average % right of that category's ideas. Press an idea for its answers or to move it.${flags}`,
+      [el("div", { className: "pstats-filed-layout", attrs: { role: "group", "aria-label": "Show ideas as" } }, layoutButtons)]),
+      ...(asTable ? [categoriesSection(numbers.categories, numbers.topics), ideasSection(numbers.ideas)] : [
+        el("p", { className: "pstats-category-status", text: categoryMessage, attrs: { role: "status" } }),
+        el("div", { className: "pstats-cats" }, numbers.categories.map((category, index) => categoryBlock(category, index, pick))),
+      ]),
+    ]);
+  }
+
+  /** How you answer: right, close and missed by question type and by level, as bars across the full width. */
+  function answersBand(numbers) {
+    const part = (className, kind, title, rows) => el("section", { className: `pstats-answers-part ${className}`, attrs: { "data-kind": kind } }, [
+      el("h4", { text: title }),
+      ...rows.map((row) => el("div", { className: "pstats-answer-row" }, [
+        el("span", { className: "pstats-answer-label", text: row.label }),
+        splitBar(row),
+        el("span", { className: "pstats-answer-figure" }, [el("b", { text: percentText(row.percentRight) }), ` · ${row.right} of ${row.answered}`]),
+      ])),
+    ]);
+    const swatch = (kind, text) => el("span", {}, [el("i", { className: `pstats-split-${kind}` }), text]);
+    return el("section", { className: "pstats-answers" }, [
+      bandHead("How you answer", "Right, close and missed on each kind of question and at each question's level. Only written answers can be close."),
+      el("div", { className: "pstats-answers-grid" }, [
+        part("pstats-answers-kinds", "struggle", "By question type", numbers.byKind),
+        part("pstats-answers-levels", "level", "By level", numbers.byLevel),
+      ]),
+      el("p", { className: "pstats-answers-key" }, [swatch("right", "Right"), swatch("close", "Close"), swatch("missed", "Missed")]),
+    ]);
+  }
+
+  /** The wide topic page below its header: the ideas beside Work on next, then How you answer across the page. */
+  function wideReport(topic, numbers) {
+    return [
+      withSide([filedSection(numbers)], { keep: [nextSection(topic, numbers)], label: "Work on next" }),
+      answersBand(numbers),
+    ];
+  }
+
   /**
    * The page of one topic (`topic` from the all-time numbers): a trail, the time range, the header and its own numbers.
    * A broad topic's page also lists its subtopics; a subtopic's page (`parent`: its broad topic) names it in the trail.
@@ -874,7 +1042,8 @@ export function createStatsView({ getBank, filters, onChange, onBankChange, onTo
       ...(topic.subtopics?.length > 0 ? [subtopicsSection(topic, numbers)] : []),
       ...(numbers.totals.answered === 0
         ? [el("div", { className: "pstats-none" }, [el("p", { text: "Nothing answered on this topic in this time range." }), button("All time", { onClick: () => change({ days: null }) })])]
-        : [el("div", { className: "pstats-pair pstats-report" }, [areasSection(numbers), nextSection(topic, numbers)]), ...breakdown(numbers)]),
+        : isWide() ? wideReport(topic, numbers)
+          : [el("div", { className: "pstats-pair pstats-report" }, [areasSection(numbers), nextSection(topic, numbers)]), ...breakdown(numbers)]),
     ]);
   }
 

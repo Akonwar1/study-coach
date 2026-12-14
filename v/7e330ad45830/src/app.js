@@ -23,6 +23,7 @@ import { recommend, validateAnswers } from "./recommend.js";
 import { isComplete, isResumable, nextStep, pauseTimer, startSession, upgradeSession } from "./session.js";
 import { focusName, focusNote, focusTopics, hasFocusStep, pickFocus } from "./session-focus.js";
 import { renderSession, stopTicking } from "./session-view.js";
+import { WIDE_QUERY, isWide } from "./side-layout.js";
 import {
   addHistoryEntry, clearActiveSession, deleteHistoryEntry, loadActiveSession, loadHistory, loadQuestionBank, loadWeeklyGoal, saveActiveSession, saveWeeklyGoal,
 } from "./storage.js";
@@ -391,6 +392,7 @@ function renderSessionScreen() {
     onFinishEarly: () => finishSession(method, activeSession, false),
     onReadMore: hasMethodPage(method.id) ? () => readMoreFromSession(method.id) : undefined,
     onLeave: leaveSession,
+    wide: isWide(),
   });
   show(
     ...(saveFailed ? [el("p", { className: "error", text: "This browser couldn’t save your progress, so closing the tab will lose this session." })] : []),
@@ -494,6 +496,23 @@ function personalizer(method) {
   return panel ? [panel] : [];
 }
 
+/** Pressing a card's tag shows only methods with it; pressing the chosen tag again shows them all. */
+function chooseTag(tag) {
+  libraryFilters = { ...libraryFilters, tag: libraryFilters.tag === tag ? "" : tag };
+  render();
+}
+
+function renderTagFilter(tag, kind) {
+  const chosen = libraryFilters.tag === tag;
+  const press = el("button", {
+    className: `tag tag-filter ${kind}`,
+    text: tag,
+    attrs: { type: "button", "aria-pressed": String(chosen), title: chosen ? "Show every method" : `Show only methods tagged ${tag}` },
+  });
+  press.addEventListener("click", () => chooseTag(tag));
+  return el("li", {}, [press]);
+}
+
 function renderLibraryCard(method) {
   const fit = describeFit(method);
   return el("article", { className: "library-card", attrs: { "data-rating": evidenceFor(method.id)?.rating ?? "Unrated" } }, [
@@ -503,8 +522,8 @@ function renderLibraryCard(method) {
     ]),
     el("p", { className: "method-tagline", text: method.tagline }),
     el("ul", { className: "tags", attrs: { "aria-label": "Tags" } }, [
-      ...method.tags.helps.map((tag) => el("li", { className: "tag helps", text: tag })),
-      ...method.tags.how.map((tag) => el("li", { className: "tag how", text: tag })),
+      ...method.tags.helps.map((tag) => renderTagFilter(tag, "helps")),
+      ...method.tags.how.map((tag) => renderTagFilter(tag, "how")),
     ]),
     ...evidenceTag(method),
     el("details", {}, [
@@ -520,6 +539,16 @@ function renderLibraryCard(method) {
       ...readMoreLink(method),
     ]),
   ]);
+}
+
+/** The chosen tag, by the count, with a cross that clears it. */
+function renderTagChip(tag) {
+  const chip = el("button", { className: "tag-chip", attrs: { type: "button", "aria-label": `Stop showing only methods tagged ${tag}` } }, [
+    el("span", { text: `Tagged ${tag}` }),
+    el("span", { className: "tag-chip-x", text: "×", attrs: { "aria-hidden": "true" } }),
+  ]);
+  chip.addEventListener("click", () => chooseTag(tag));
+  return chip;
 }
 
 function renderLibrary() {
@@ -540,11 +569,12 @@ function renderLibrary() {
       el("div", { className: "library-filters" }, [...FILTER_GROUPS.map(renderFilterSelect), renderSubjectPicker()]),
       el("div", { className: "library-status" }, [
         el("p", { className: "library-count", text: `Showing ${matches.length} of ${METHODS.length} methods`, attrs: { role: "status" } }),
+        ...(libraryFilters.tag ? [renderTagChip(libraryFilters.tag)] : []),
         ...(hasActiveFilters(libraryFilters) ? [clear] : []),
       ]),
       el("p", { className: "tag-key" }, [
         el("span", { className: "tag helps", text: "Filled" }), " tags: what it helps with. ",
-        el("span", { className: "tag how", text: "Outlined" }), " tags: how it works.",
+        el("span", { className: "tag how", text: "Outlined" }), " tags: how it works. Press a tag to show only methods with it.",
       ]),
       renderEvidencePanel({ methods: METHODS, hasPage: hasMethodPage, onOpen: openMethodPage }),
       cards,
@@ -641,8 +671,16 @@ function renderMethodPageScreen() {
     onBack: leaveMethodPage,
     onStart: () => beginSession(method),
     personalizer: personalizer(method),
+    wide: isWide(),
+    pastSessions: cleanEntries(loadHistory()).filter((entry) => entry.methodId === method.id),
   }));
 }
+
+// Screens with a side column redraw in place when the window crosses the width where the column appears.
+window.matchMedia(WIDE_QUERY).addEventListener("change", () => { if (usesSideColumn()) refresh(); });
+
+/** Whether the screen on show has a side column on a wide window: a method page or a guided session. */
+const usesSideColumn = () => Boolean(activeSession) || (Boolean(methodPageId) && !finishedEntry);
 
 window.addEventListener("popstate", (event) => {
   methodPageId = routeMethodId();
@@ -694,6 +732,7 @@ function render() {
   renderTabs();
   drawMastheadScene(document.querySelector(".masthead-scene"), view); // a method page or session keeps its tab's scene
   document.querySelector(".app").classList.toggle("wide", view === "library" && !activeSession && !finishedEntry && !methodPageId);
+  document.querySelector(".app").classList.toggle("with-side", usesSideColumn() && isWide());
   if (activeSession) renderSessionScreen();
   else if (finishedEntry) renderDone();
   else if (methodPageId) renderMethodPageScreen();

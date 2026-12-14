@@ -10,11 +10,14 @@ export const FILTER_GROUPS = FILTER_QUESTION_IDS.map((id) => {
   return { id, prompt: question.prompt, options: question.options.filter((option) => !option.neutral) };
 });
 
-export const NO_FILTERS = { material: "", struggle: "", horizon: "" };
+// `tag` is a card tag the student pressed (2026-12-01): only methods carrying it, as a helps or how tag, are shown.
+export const NO_FILTERS = { material: "", struggle: "", horizon: "", tag: "" };
+
+const hasTag = (method, tag) => method.tags.helps.includes(tag) || method.tags.how.includes(tag);
 
 /**
  * Methods that match every chosen filter ("" means any). A method with an empty list for a
- * filter (for example Pomodoro and material) is not tied to it, so it always matches.
+ * filter (for example Pomodoro and material) is not tied to it, so it always matches. A chosen tag always narrows.
  */
 export function filterMethods(methods, filters) {
   return methods.filter((method) =>
@@ -22,12 +25,12 @@ export function filterMethods(methods, filters) {
       const chosen = filters[id];
       const fits = method.fit[id];
       return !chosen || fits.length === 0 || fits.includes(chosen);
-    }),
+    }) && (!filters.tag || hasTag(method, filters.tag)),
   );
 }
 
 export function hasActiveFilters(filters) {
-  return FILTER_QUESTION_IDS.some((id) => filters[id]);
+  return FILTER_QUESTION_IDS.some((id) => filters[id]) || Boolean(filters.tag);
 }
 
 function labels(questionId, ids) {

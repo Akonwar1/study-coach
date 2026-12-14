@@ -6,6 +6,7 @@
 import { button, el } from "./dom.js";
 import { renderIcon } from "./icons.js";
 import { PRACTICE_DIFFICULTIES, PRACTICE_KINDS, splitPromptCode } from "./practice.js";
+import { renderCardShelf } from "./card-shelf.js";
 import { checkWrittenAnswer } from "./practice-check.js";
 
 const GRADES = [
@@ -53,6 +54,7 @@ function choiceNotes(question, progress) {
   return [...picked, all];
 }
 
+/** The choices (`input`), and once one is picked, whether it was right and why (`result`). */
 function renderChoices(question, progress, onAnswer) {
   const answered = progress.picked !== null;
   const choices = el("div", { className: "practice-choices" }, question.choices.map((choice) => {
@@ -66,16 +68,15 @@ function renderChoices(question, progress, onAnswer) {
     }
     return node;
   }));
-  if (!answered) return [choices];
+  if (!answered) return { input: [choices], result: [] };
   const right = progress.picked === question.answer;
-  return [
-    choices,
+  return { input: [choices], result: [
     el("p", { className: `practice-feedback ${right ? "right" : "not-quite"}`, attrs: { role: "status", tabindex: "-1" } }, right
       ? [el("strong", { text: "Right." })]
       : [el("strong", { text: "Not quite." }), ` The answer is: ${question.answer}`]),
     ...(question.explanation ? [el("p", { className: "practice-explain", text: question.explanation })] : []),
     ...choiceNotes(question, progress),
-  ];
+  ] };
 }
 
 /** The check done in the app: key points found or not, the final number, and the mark that suggests. */
@@ -116,7 +117,7 @@ function renderFeedback(progress) {
 }
 
 /**
- * A written answer: the box, then once checked the check, the model answer, AI feedback and the marks. `onTyped` saves
+ * A written answer: the box (`input`), then once checked (`result`) the check, the model answer, AI feedback and the marks. `onTyped` saves
  * what is typed (without redrawing, which would lose the cursor); `feedbackAsk()` gives the "Get AI feedback" part.
  */
 function renderWritten(question, progress, index, { onAnswer, onTyped, feedbackAsk }) {
@@ -127,7 +128,7 @@ function renderWritten(question, progress, index, { onAnswer, onTyped, feedbackA
   if (!progress.revealed) {
     box.addEventListener("input", () => { progress.typed = box.value; onTyped(); });
     parts.push(button("Check my answer", { onClick: () => onAnswer({ revealed: true, checkedTyped: progress.typed }) }));
-    return parts;
+    return { input: parts, result: [] };
   }
   // Once checked, editing shows "Check again" in place, without redrawing (which would lose the cursor).
   const recheck = button("Check again", { onClick: () => onAnswer({ checkedTyped: progress.typed }) });
@@ -138,8 +139,8 @@ function renderWritten(question, progress, index, { onAnswer, onTyped, feedbackA
     node.setAttribute("aria-pressed", String(progress.grade === grade.id));
     return node;
   }));
-  parts.push(
-    recheck,
+  parts.push(recheck);
+  return { input: parts, result: [
     ...renderCheck(question, progress.checkedTyped ?? ""),
     el("div", { className: "practice-reveal", attrs: { tabindex: "-1" } }, [
       ...(question.steps ? [el("p", { className: "practice-reveal-label", text: "Worked solution" }), el("ol", { className: "practice-steps" }, question.steps.map((step) => el("li", { text: step })))] : []),
@@ -150,8 +151,7 @@ function renderWritten(question, progress, index, { onAnswer, onTyped, feedbackA
     ...feedbackAsk(),
     el("p", { className: "practice-reveal-label", text: "How did you do?" }),
     grades,
-  );
-  return parts;
+  ] };
 }
 
 /** The question's words, with any code in it shown as a code block between them. */
@@ -198,35 +198,87 @@ function renderChanges(question, progress, { writing, busy, full, onChange }) {
   }));
 }
 
+// On a card's tab, wide windows only: how the question went, with the same marks as the answers' history.
+const TAB_WORDS = { right: "✓ Right", close: "~ Partly", missed: "✗ Missed" };
+
+/** The tab's words for a question: how it went, or that a checked written answer still needs a mark. */
+function tabWords(question, progress) {
+  const result = outcome(question, progress);
+  if (result) return TAB_WORDS[result];
+  return !isChoice(question) && progress.revealed ? "Checked, mark it" : "Not answered yet";
+}
+
+/** The question's top line: its category, idea, kind, level and "Back for review". */
+function renderTitle(question, index, { progress, category }) {
+  return el("div", { className: "practice-q-title" }, [
+    // The broader category sits above the idea, quieter, so the specific idea stays what the eye lands on.
+    ...(category ? [el("p", { className: "practice-category", text: category })] : []),
+    ...(question.concept ? [el("p", { className: "practice-concept", text: question.concept })] : []),
+    el("p", { className: "practice-q-label", text: `Question ${index + 1} · ${kindLabel(question.kind)}` }),
+    // The question's own level, so in a mixed set the hard ones can be told apart (the student, 2026-11-29). Always
+    // on its own line, so where it sits does not depend on how wide the column is.
+    ...(question.level ? [el("p", { className: "practice-q-level", attrs: { "data-kind": "level" } }, [renderIcon("level"), difficultyLabel(question.level)])] : []),
+    // Brought back from the bank by the weak-spot fitting (2c-2), so the student knows why it is here again.
+    ...(progress.review ? [el("p", { className: "practice-q-review", attrs: { "data-kind": "practice" } }, [renderIcon("review"), "Back for review"])] : []),
+  ]);
+}
+
 /**
  * Question `index` as a card. `card` carries what the screen knows about it: `progress` (its answer slot),
  * `batchNote` (how its added group was asked for, or ""), `category` (its broader category, or ""), `changeError` (a
- * failure from its tools, or ""), `tools` (see renderChanges), and the actions `onAnswer(change)`, `onTyped()` and
- * `feedbackAsk()` (see renderWritten).
+ * failure from its tools, or ""), `tools` (see renderChanges), the actions `onAnswer(change)`, `onTyped()` and
+ * `feedbackAsk()` (see renderWritten), and for a wide window `wide`, `subject` (for its corner drawing) and `record()`
+ * (the record on its idea, shown beside an unanswered question).
  */
 export function renderQuestionCard(question, index, card) {
-  const { progress, batchNote, category, changeError, tools } = card;
-  return el("li", { className: "practice-question", attrs: { "data-question-kind": question.kind, tabindex: "-1" } }, [
-    ...(batchNote ? [el("p", { className: "practice-batch-note", text: batchNote })] : []),
+  const { progress, batchNote, changeError, tools } = card;
+  const answer = isChoice(question) ? renderChoices(question, progress, card.onAnswer) : renderWritten(question, progress, index, card);
+  const notes = batchNote ? [el("p", { className: "practice-batch-note", text: batchNote })] : [];
+  // A failure from the tools, shown under the question's top line.
+  const error = changeError ? [el("p", { className: "error practice-tools-error", text: changeError, attrs: { role: "alert" } })] : [];
+  const attrs = { "data-question-kind": question.kind, tabindex: "-1" };
+  if (card.wide) return foldedCard(question, index, card, { answer, notes, error, attrs });
+  return el("li", { className: "practice-question", attrs }, [
+    ...notes,
     // The topic leads, on its own; the student found it lost inside the small label line (2026-11-15).
     // Two fixed columns, so the tools sit in the same place on every question whatever the topic's length.
-    el("div", { className: "practice-q-head" }, [
-      el("div", { className: "practice-q-title" }, [
-        // The broader category sits above the idea, quieter, so the specific idea stays what the eye lands on.
-        ...(category ? [el("p", { className: "practice-category", text: category })] : []),
-        ...(question.concept ? [el("p", { className: "practice-concept", text: question.concept })] : []),
-        el("p", { className: "practice-q-label", text: `Question ${index + 1} · ${kindLabel(question.kind)}` }),
-        // The question's own level, so in a mixed set the hard ones can be told apart (the student, 2026-11-29). Always
-        // on its own line, so where it sits does not depend on how wide the column is.
-        ...(question.level ? [el("p", { className: "practice-q-level", attrs: { "data-kind": "level" } }, [renderIcon("level"), difficultyLabel(question.level)])] : []),
-        // Brought back from the bank by the weak-spot fitting (2c-2), so the student knows why it is here again.
-        ...(progress.review ? [el("p", { className: "practice-q-review", attrs: { "data-kind": "practice" } }, [renderIcon("review"), "Back for review"])] : []),
-      ]),
+    el("div", { className: "practice-q-head" }, [renderTitle(question, index, card), renderChanges(question, progress, tools)]),
+    ...error,
+    renderPrompt(question.prompt),
+    ...answer.input,
+    ...answer.result,
+  ]);
+}
+
+/**
+ * On a wide window (visual refresh 4a, step 2, 2026-12-02), the card folded in two: the question, its answer box or
+ * choices and its tools on the left; on the right, before an answer, the idea's night sky with its record as stars,
+ * so the half is never empty (the student: "so it isn't just empty space that makes the site feel empty"), and once
+ * answered, how it went with the sky below it. Above the card, a tab says where it stands, and things for the subject
+ * stand on the card's top edge beside it (src/card-shelf.js). card.record() and card.skyAfter() draw the sky
+ * (src/practice-view.js, which knows the idea's record).
+ */
+function foldedCard(question, index, card, { answer, notes, error, attrs }) {
+  const { progress, tools } = card;
+  const answered = answer.result.length > 0;
+  const wait = isChoice(question)
+    ? "Choose an answer and the explanation opens here, beside the question."
+    : "Check your answer and the model answer opens here, beside it.";
+  return el("li", { className: "practice-question is-folded", attrs: { ...attrs, "data-outcome": outcome(question, progress) ?? "" } }, [
+    el("div", { className: "practice-q-top" }, [
+      el("p", { className: "practice-q-tab", text: `Q${index + 1} · ${tabWords(question, progress)}` }),
+      renderCardShelf(question, card.subject),
+    ]),
+    el("div", { className: "practice-q-ask" }, [
+      ...notes,
+      renderTitle(question, index, card),
+      ...error,
+      renderPrompt(question.prompt),
+      ...answer.input,
       renderChanges(question, progress, tools),
     ]),
-    // A failure from the tools, shown under the question's top line.
-    ...(changeError ? [el("p", { className: "error practice-tools-error", text: changeError, attrs: { role: "alert" } })] : []),
-    renderPrompt(question.prompt),
-    ...(isChoice(question) ? renderChoices(question, progress, card.onAnswer) : renderWritten(question, progress, index, card)),
+    el("div", { className: "practice-q-side" }, answered
+      ? [el("p", { className: "practice-side-label", text: "How it went" }), ...answer.result, el("div", { className: "practice-sky-after" }, [card.skyAfter()])]
+      : [el("p", { className: "practice-side-label", text: "This idea so far" }), ...card.record(), el("p", { className: "practice-q-wait", text: wait })]),
   ]);
 }

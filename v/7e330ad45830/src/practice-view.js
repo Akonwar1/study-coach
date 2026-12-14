@@ -31,7 +31,7 @@
 // Each question card is drawn by src/practice-question.js; what is saved, and reading it back, is src/practice-state.js.
 // The screen is built once and kept (see createPracticeScreen), so typed text survives switching tabs; parts redraw in
 // place. The form, the set and the answers so far are also saved in the browser, so a reload keeps them.
-import { button, el } from "./dom.js";
+import { button, el, jumpTo } from "./dom.js";
 import { renderIcon } from "./icons.js";
 import { cleanFeedbackRequest, cleanPracticeRequest, PRACTICE_DIFFICULTIES, PRACTICE_KINDS, PRACTICE_LIMITS, validatePracticeSet } from "./practice.js";
 import { requestFeedback, requestPracticeSet } from "./practice-client.js";
@@ -42,6 +42,8 @@ import {
 } from "./question-bank.js";
 import { SUBJECT_QUESTION } from "./questions.js";
 import { playEntrance } from "./motion.js";
+import { isWide, WIDE_QUERY } from "./side-layout.js";
+import { renderIdeaSky, renderStarKey } from "./star-map.js";
 import { createStatsView } from "./stats-view.js";
 import { loadPracticeState, loadQuestionBank, savePracticeState, saveQuestionBank } from "./storage.js";
 import { shortTopicName } from "./topic-name.js";
@@ -76,6 +78,8 @@ export function createPracticeScreen({ initialSubject } = {}) {
   // feedbackLoading: the questions whose answers are being read by the AI; feedbackErrors: a message per question.
   // attempted: the last { request, mode } sent, for Try again; announce: a line for the status area after adding.
   // changing: the question being changed from its own buttons ({ index, action }) or null; changeErrors: a message per question.
+  // justAnswered: the question being redrawn right after a new answer or mark, so its new star lights up (wide windows).
+  let justAnswered = null;
   const state = {
     ...restore(subject), status: "idle", error: "", formError: "", adjustError: "", announce: "", attempted: null,
     feedbackLoading: [], feedbackErrors: {}, changing: null, changeErrors: {}, bank: cleanBank(loadQuestionBank()),
@@ -635,7 +639,24 @@ export function createPracticeScreen({ initialSubject } = {}) {
       onAnswer: (change) => answer(index, change),
       onTyped: save,
       feedbackAsk: () => renderFeedbackAsk(index),
+      wide: isWide(),
+      subject: state.progress[index].about?.subject ?? state.lastRequest?.subject ?? "",
+      record: () => [ideaSky(index, { waiting: true }), renderStarKey()],
+      skyAfter: () => ideaSky(index, { waiting: !outcome(question, state.progress[index]), newest: justAnswered === index }),
     });
+  }
+
+  /**
+   * The night sky of question `index`'s idea on a wide window (src/star-map.js): the idea's record from the bank as
+   * stars, oldest first, with the place this answer will light while it waits. newest lights up the latest star,
+   * only on the redraw right after it was earned (justAnswered), not on later redraws or a reload.
+   */
+  function ideaSky(index, { waiting, newest = false }) {
+    const { concept } = state.set.questions[index];
+    const same = (text) => String(text ?? "").toLowerCase().replace(/\s+/g, " ").trim();
+    const about = state.progress[index].about ?? aboutOf(state.lastRequest);
+    const idea = concept ? topicStanding(state.bank, about)?.ideas.find((entry) => same(entry.concept) === same(concept)) : null;
+    return renderIdeaSky({ concept: idea?.concept ?? (concept || "this topic"), outcomes: idea?.outcomes ?? [], waiting, newest, level: idea?.level.label ?? "" });
   }
 
   /** Redraws question `index` in place and returns its new element. */
@@ -689,8 +710,27 @@ export function createPracticeScreen({ initialSubject } = {}) {
 
   const scoreLine = el("p", { className: "practice-score", attrs: { role: "status" } });
   const setFooter = el("div", { className: "practice-set-actions" });
+  // On a wide window, a row of tabs above the set, one per question, each marked with how it went; pressing one jumps
+  // to its question at once (the app never scrolls smoothly by itself, PLAN.md 2026-11-30).
+  const ribbon = el("nav", { className: "practice-ribbon", attrs: { "aria-label": "Questions in this set" } });
+
+  function drawRibbon() {
+    const words = { right: "right", close: "partly", missed: "missed" };
+    ribbon.replaceChildren(...state.set.questions.map((question, index) => {
+      const result = outcome(question, state.progress[index]) ?? "";
+      const name = `Q${index + 1} · ${question.concept || `Question ${index + 1}`}`;
+      const tab = button(name, { onClick: () => {
+        const target = setArea.querySelectorAll(".practice-question")[index];
+        jumpTo(target, target.querySelector(".practice-concept, .practice-q-label"));
+      } });
+      tab.dataset.outcome = result;
+      tab.setAttribute("aria-label", `${name}: ${result ? words[result] : "not answered yet"}`);
+      return tab;
+    }));
+  }
 
   function drawScore() {
+    if (isWide()) drawRibbon();
     const { done, right, total } = score();
     scoreLine.textContent = done === total ? `All done: ${right} of ${total} right.` : `${done} of ${total} answered · ${right} right`;
     const loading = state.status === "loading";
@@ -710,8 +750,11 @@ export function createPracticeScreen({ initialSubject } = {}) {
       drawStanding();
       drawRevisit();
     }
-    // A check can change which other questions' "Get AI feedback" buttons list it, so those redraw too.
+    // A check can change which other questions' "Get AI feedback" buttons list it, so those redraw too. A new answer
+    // or mark lights its star in the idea's sky on this one redraw.
+    if ("picked" in change || "grade" in change) justAnswered = index;
     const fresh = redraw(index);
+    justAnswered = null;
     if ("checkedTyped" in change) awaitingFeedback().filter((other) => other !== index).forEach(redraw);
     // Keep the keyboard on what just changed: a mark just chosen, else the result of the check or the choice.
     const target = "grade" in change ? ".practice-grades [aria-pressed='true']" : ".practice-feedback, .practice-check, .practice-reveal";
@@ -727,10 +770,14 @@ export function createPracticeScreen({ initialSubject } = {}) {
       el("h3", { text: state.set.title }),
       el("p", { className: "practice-ai-note", text: "Written by an AI (Google Gemini). The answers are usually right but not always: if one looks wrong, check it against your notes." }),
       scoreLine,
-      el("ol", { className: "practice-list" }, state.set.questions.map(renderQuestion)),
+      ...(isWide() ? [ribbon] : []),
+      el("ol", { className: `practice-list${isWide() ? " is-folded" : ""}` }, state.set.questions.map(renderQuestion)),
       setFooter,
     );
   }
+  // The set redraws in place when the window crosses the width where its cards fold in two; typing is kept, because
+  // every key typed is already saved in the answer slot.
+  window.matchMedia(WIDE_QUERY).addEventListener("change", () => { if (state.set) drawSet(); });
 
   // ---------- how you're doing, and your standing ----------
 
